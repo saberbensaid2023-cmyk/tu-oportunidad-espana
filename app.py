@@ -268,6 +268,53 @@ def classify_message(text):
             return "servicio_" + category
     return None
 
+def analyze_official_letter(value):
+    """Extract clear signals from pasted Spanish administrative letters without guessing legal outcomes."""
+    low = (value or "").lower()
+    agencies = [
+        ("SEPE", ("sepe", "servicio público de empleo")),
+        ("Extranjería", ("extranjería", "extranjeria", "oficina de extranjeros")),
+        ("Seguridad Social", ("seguridad social", "instituto nacional de la seguridad social", "inss")),
+        ("Agencia Tributaria", ("agencia tributaria", "aeat", "hacienda")),
+        ("Junta de Andalucía", ("junta de andalucía", "junta de andalucia", "sae")),
+        ("Ayuntamiento", ("ayuntamiento", "padrón", "padron"))
+    ]
+    detected_agencies = [name for name, terms in agencies if any(term in low for term in terms)]
+    signals = []
+    if any(term in low for term in ("requerimiento", "subsanación", "subsanacion", "aportar documentación", "aportar documentacion")):
+        signals.append("La carta parece pedir que aportes documentos o corrijas información.")
+    if any(term in low for term in ("resolución favorable", "resolucion favorable", "concedida", "estimada")):
+        signals.append("El texto contiene una expresión de resultado favorable; confirma a qué solicitud se refiere.")
+    if any(term in low for term in ("denegada", "denegación", "denegacion", "desestimada", "desestimación", "desestimacion")):
+        signals.append("El texto contiene una expresión de denegación o desestimación.")
+    if any(term in low for term in ("archivo del expediente", "se acuerda el archivo", "archivar el expediente")):
+        signals.append("El texto menciona el archivo del expediente.")
+    if any(term in low for term in ("recurso de alzada", "recurso potestativo de reposición", "recurso de reposicion")):
+        signals.append("La carta menciona una vía de recurso. Hay que comprobar el tipo de recurso y su plazo exacto.")
+    if not signals:
+        signals.append("No se identifica con seguridad el tipo de decisión. Revisa el apartado «RESUELVE», «ACUERDA» o «REQUERIMIENTO».")
+    deadline = re.search(r"(?:plazo(?: de)?|en el plazo de|dentro del plazo de)\s*(?:un máximo de\s*)?(\d{1,3})\s*(d[ií]as(?:\s+h[aá]biles)?|mes(?:es)?)", low)
+    dates = re.findall(r"\b\d{1,2}[/-]\d{1,2}[/-](?:\d{2}|\d{4})\b", value)
+    lines = ["📄 LECTURA INICIAL DE LA CARTA", ""]
+    if detected_agencies:
+        lines.append("Organismo que aparece: " + ", ".join(detected_agencies))
+    lines.extend(["", "Lo que indica el texto:"])
+    lines.extend("• " + item for item in signals)
+    if deadline:
+        lines.extend(["", "Plazo mencionado literalmente: " + deadline.group(1) + " " + deadline.group(2) + ".",
+                      "No calculo aquí la fecha límite: puede depender de la fecha de notificación, días hábiles y reglas específicas."])
+    if dates:
+        lines.extend(["", "Fechas encontradas en el texto: " + ", ".join(dict.fromkeys(dates)) + ".",
+                      "Comprueba cuál es la fecha de la resolución y cuál la de notificación."])
+    lines.extend(["", "Qué hacer ahora:",
+                  "1. Comprueba la fecha en que recibiste la notificación.",
+                  "2. Localiza el apartado que indica qué debes hacer y cómo presentarlo.",
+                  "3. Guarda la carta y el justificante de cualquier presentación.",
+                  "4. Si hay denegación, recurso o plazo próximo, pide revisión profesional cuanto antes.",
+                  "", "Esta lectura automática orienta sobre el texto; no determina tus derechos ni sustituye asesoramiento jurídico."])
+    return "\n".join(lines)[:3500]
+
+
 def specialist_reply(incoming):
     """Deterministic practical tools; no external AI or paid API required."""
     # Keep core assistance available without paid model/API dependencies.
@@ -327,6 +374,10 @@ def specialist_reply(incoming):
                 "• Estudios y cursos:\n• Idiomas y nivel:\n• Carnet de conducir / vehículo:\n"
                 "• Habilidades:\n• Teléfono o email (opcional; mejor añadirlos tú al final).\n\n"
                 "Con esos datos redactaré un CV claro y adaptado al puesto. No envíes DNI, NIE, dirección completa ni documentos.", None)
+
+    # Analyze pasted letter text when enough content is provided.
+    if len(value) > 90 and any(w in low for w in ("carta", "resolución", "resolucion", "requerimiento", "notificación", "notificacion", "sepe", "extranjería", "extranjeria")):
+        return (analyze_official_letter(value), None)
 
     # Explain a letter: privacy-safe prompt, no false claim of OCR or legal review.
     if any(w in low for w in ("no entiendo esta carta", "explicar carta", "explica esta carta", "carta de extranjeria", "carta del sepe", "وصلتني رسالة", "لا أفهم الرسالة")):

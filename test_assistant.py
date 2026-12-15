@@ -39,6 +39,17 @@ class AssistantToolTests(unittest.TestCase):
         self.assertIn("REVISIÓN INICIAL", result)
         self.assertIn("dinero", result.lower())
 
+    def test_pasted_official_letter_extracts_agency_and_deadline(self):
+        message = (
+            "No entiendo esta carta del SEPE. Se le requiere aportar documentación "
+            "en el plazo de 10 días hábiles desde la notificación. Fecha: 15/12/2026. "
+            "Debe presentar los documentos indicados en su oficina electrónica."
+        )
+        result = self.reply(message)
+        self.assertIn("SEPE", result)
+        self.assertIn("10 días hábiles", result)
+        self.assertIn("no calculo aquí la fecha límite", result.lower())
+
     def test_immigration_intake_asks_for_procedure_not_sensitive_ids(self):
         result = self.reply("Quiero renovar mi residencia")
         self.assertIn("Fecha de caducidad", result)
