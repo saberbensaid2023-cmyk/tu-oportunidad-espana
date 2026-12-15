@@ -239,8 +239,45 @@ def fetch_one(source):
         })
     return result
 
+def build_cache_payload(jobs, errors, now, previous=None, source_count=None):
+    """Build a safe cache payload; never erase useful listings after an empty source response."""
+    source_count = source_count if source_count is not None else len(FEEDS) + len(EURES_REGIONS)
+    previous = previous if isinstance(previous, dict) else {}
+    previous_jobs = previous.get("jobs", [])
+    if not isinstance(previous_jobs, list):
+        previous_jobs = []
+    if not jobs and previous_jobs:
+        payload = dict(previous)
+        payload["last_attempt_at"] = now.isoformat()
+        payload["source_count"] = source_count
+        payload["successful_sources"] = max(0, source_count - len(errors))
+        payload["source_errors"] = errors
+        payload["warning"] = (
+            "No se recibieron anuncios nuevos; se conserva la última caché válida."
+            if len(errors) < source_count else
+            "No se pudo actualizar ninguna fuente; se conserva la última caché válida."
+        )
+        return payload
+    return {
+        "updated_at": now.isoformat(),
+        "max_age_days": MAX_AGE_DAYS,
+        "source_count": source_count,
+        "successful_sources": max(0, source_count - len(errors)),
+        "jobs": sorted(jobs, key=lambda x: x.get("published") or "", reverse=True),
+        "source_errors": errors
+    }
+
+
 def main():
     now = datetime.now(timezone.utc)
+    previous = {}
+    if OUT.exists():
+        try:
+            candidate = json.loads(OUT.read_text(encoding="utf-8"))
+            if isinstance(candidate, dict) and isinstance(candidate.get("jobs"), list):
+                previous = candidate
+        except Exception:
+            previous = {}
     jobs, errors, seen = [], [], set()
     with ThreadPoolExecutor(max_workers=12) as pool:
         futures = {pool.submit(fetch_one, source): source[0] for source in FEEDS.items()}
@@ -256,24 +293,7 @@ def main():
                         jobs.append(job)
             except Exception as exc:
                 errors.append({"sector": sector, "error": type(exc).__name__, "detail": str(exc)[:180]})
-    if len(errors) == len(FEEDS) + len(EURES_REGIONS) and OUT.exists():
-        try:
-            previous = json.loads(OUT.read_text(encoding="utf-8"))
-            payload = previous if isinstance(previous, dict) else {}
-        except Exception:
-            payload = {}
-        payload["last_attempt_at"] = now.isoformat()
-        payload["source_count"] = len(FEEDS) + len(EURES_REGIONS)
-        payload["successful_sources"] = 0
-        payload["source_errors"] = errors
-        payload["warning"] = "No se pudo actualizar ninguna fuente; se conserva la última descarga válida."
-    else:
-        payload = {
-            "updated_at": now.isoformat(), "max_age_days": MAX_AGE_DAYS,
-            "source_count": len(FEEDS) + len(EURES_REGIONS), "successful_sources": len(FEEDS) + len(EURES_REGIONS) - len(errors),
-            "jobs": sorted(jobs, key=lambda x: x.get("published") or "", reverse=True),
-            "source_errors": errors
-        }
+    payload = build_cache_payload(jobs, errors, now, previous)
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Sources OK: {len(FEEDS) + len(EURES_REGIONS)-len(errors)}/{len(FEEDS) + len(EURES_REGIONS)}; recent listings: {len(jobs)}; failed sources: {len(errors)}")
     for error in errors:
