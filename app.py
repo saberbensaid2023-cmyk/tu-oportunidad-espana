@@ -194,6 +194,20 @@ def feeds_keyboard():
     return {"inline_keyboard": rows}
 
 
+
+AYUDA_DETAILS = {
+    "ayuda_imv": ("🏠 Ingreso Mínimo Vital (IMV)",
+        "El IMV es una prestación dirigida a personas y unidades de convivencia que cumplen requisitos de residencia, ingresos y patrimonio. La cuantía depende de la composición del hogar y de los ingresos computables.\n\n"
+        "No basta con tener ingresos bajos: hay que revisar la unidad de convivencia, residencia legal y efectiva, patrimonio y posibles excepciones. La Seguridad Social determina el derecho en cada expediente."),
+    "ayuda_sepe": ("💼 Paro y subsidios del SEPE",
+        "La prestación contributiva por desempleo depende, entre otros requisitos, de las cotizaciones por desempleo no utilizadas y de la situación legal de desempleo. Los subsidios tienen requisitos propios de rentas, responsabilidades familiares, edad y cotización.\n\n"
+        "Comprueba el plazo de solicitud y tu vida laboral. No todas las bajas o finalizaciones de contrato dan derecho automáticamente a una prestación."),
+    "ayuda_becas": ("🎓 Becas de estudio",
+        "Las becas dependen del tipo de estudios, requisitos académicos, económicos, residencia y convocatoria vigente. Revisa siempre el plazo, los estudios incluidos y la documentación exigida en la convocatoria oficial."),
+    "ayuda_general": ("📋 Otras ayudas públicas",
+        "Las ayudas pueden depender de la comunidad autónoma, municipio, ingresos, convivencia, discapacidad, alquiler, empleo o situación familiar. Comprueba quién convoca la ayuda, el plazo, los requisitos y si admite solicitudes en este momento.")
+}
+
 SERVICE_TEXTS = {
     "servicio_trabajo": ("💼 ENCONTRAR TRABAJO",
         "Vamos a enfocar la búsqueda para que no pierdas tiempo. Indica municipio o zona, profesión, experiencia, si tienes coche/carnet y horarios disponibles.\n\n"
