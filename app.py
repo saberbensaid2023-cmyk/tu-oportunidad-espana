@@ -272,8 +272,12 @@ def service_reply(incoming):
             return body, {"inline_keyboard": [
                 [{"text": "🔎 Empléate", "url": "https://empleate.gob.es/empleo/"}],
                 [{"text": "🇪🇸 Sistema Nacional de Empleo", "url": "https://www.sistemanacionalempleo.es/OfertaDifusionWEB/busquedaOfertas.do?modo=inicio"}],
-                [{"text": "🇦🇩 SAE Andalucía", "url": "https://www.juntadeandalucia.es/organismos/sae.html"}],
+                [{"text": "🇦🇩 SAE Andalucía", "url": "https://saempleo.es/ags/candidaturas/lista-ofertas-publicas/lista"}],
                 [{"text": "🌍 EURES", "url": "https://eures.europa.eu/index_es"}],
+                [{"text": "🔎 InfoJobs", "url": "https://www.infojobs.net/"}],
+                [{"text": "🔎 Indeed", "url": "https://es.indeed.com/"}],
+                [{"text": "🔎 Randstad", "url": "https://www.randstad.es/"}],
+                [{"text": "🔎 Adecco", "url": "https://www.adecco.com/es-es"}],
                 [{"text": "⬅️ Ver servicios", "callback_data": "menu"}]
             ]}
         except Exception:
