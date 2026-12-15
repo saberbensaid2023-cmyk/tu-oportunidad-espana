@@ -100,7 +100,7 @@ def main():
     for sector, url in FEEDS.items():
         try:
             req = Request(url, headers={"User-Agent": "TuOportunidadEspana/1.0"})
-            with urlopen(req, timeout=25) as response:
+            with urlopen(req, timeout=8) as response:
                 root = ET.fromstring(response.read())
             items = root.findall(".//item") or root.findall(".//{*}entry")
             for item in items:
