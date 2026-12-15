@@ -4,7 +4,8 @@ import re
 import html
 import json
 import xml.etree.ElementTree as ET
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 
 import requests
 from flask import Flask, request, jsonify
@@ -315,41 +316,79 @@ def fetch_province_jobs(province):
     lines.append("La ubicación se detecta por el texto del anuncio; comprueba el municipio en la oferta original.")
     return "\n".join(lines)[:3900]
 
+def feed_date(value):
+    if not value:
+        return None
+    try:
+        parsed = parsedate_to_datetime(value)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+    except Exception:
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return parsed.astimezone(timezone.utc)
+        except Exception:
+            return None
+
 def fetch_jobs(key):
     label, url = JOB_FEEDS[key]
-    response = requests.get(url, timeout=15, headers={"User-Agent": "TuOportunidadEspana/1.0"})
+    response = requests.get(url, timeout=12, headers={"User-Agent": "TuOportunidadEspana/1.0"})
     response.raise_for_status()
     root = ET.fromstring(response.content)
-    items = root.findall(".//item")
-    if not items:
-        items = root.findall(".//{*}entry")
-    lines = [label, "Ofertas recientes del Portal Único de Empleo (ámbito estatal):", ""]
+    items = root.findall(".//item") or root.findall(".//{*}entry")
+    now = datetime.now(timezone.utc)
+    lines = [label, "Ofertas que aparecen actualmente en el canal oficial del Sistema Nacional de Empleo:", ""]
     count = 0
-    for item in items[:5]:
+    seen = set()
+    for item in items:
         title = clean_text(item.findtext("title") or item.findtext("{*}title"))
         link = clean_text(item.findtext("link") or "")
         if not link:
             link_node = item.find("{*}link")
             if link_node is not None:
                 link = link_node.attrib.get("href", "")
-        description = clean_text(item.findtext("description") or item.findtext("{*}summary") or "")
-        date = clean_text(item.findtext("pubDate") or item.findtext("{*}published") or "")
-        if not title:
+        if not title or not link:
+            continue
+        key_norm = re.sub(r"[^a-z0-9]", "", (title + link).lower())
+        if key_norm in seen:
+            continue
+        seen.add(key_norm)
+        description = clean_text(item.findtext("description") or item.findtext("{*}summary") or item.findtext("{*}content") or "")
+        published_raw = clean_text(item.findtext("pubDate") or item.findtext("{*}published") or item.findtext("{*}updated") or "")
+        published = feed_date(published_raw)
+        if published and published < now - timedelta(days=30):
+            continue
+        deadline_raw = ""
+        for tag in ("expirationDate", "expiryDate", "deadline", "applicationDeadline", "fechaFin", "fecha_fin", "fechaFinInscripcion", "finInscripcion"):
+            node = item.find(".//" + tag)
+            if node is not None and node.text:
+                deadline_raw = clean_text(node.text)
+                break
+        deadline = feed_date(deadline_raw)
+        if deadline and deadline.date() < now.date():
             continue
         count += 1
         lines.append(f"{count}. {title}")
-        if date:
-            lines.append(f"Fecha: {date}")
+        if published:
+            lines.append(f"Publicado: {published.date().isoformat()}")
+        if deadline:
+            lines.append(f"Plazo indicado por la fuente: hasta {deadline.date().isoformat()}")
+        else:
+            lines.append("Plazo: la fuente no publica fecha final; confirma que sigue abierto al entrar.")
         if description:
-            lines.append(description[:350])
-        if link:
-            lines.append(f"Inscripción / detalles: {link}")
+            lines.append(description[:320])
+        lines.append(f"Ver oferta y solicitar: {link}")
         lines.append("")
+        if count >= 8:
+            break
     if count == 0:
-        return label + "\nNo se han podido leer ofertas en este momento. Inténtalo más tarde o consulta el portal oficial."
-    lines.append("Fuente oficial RSS: Portal Único de Empleo / Sistema Nacional de Empleo.")
-    lines.append("Comprueba los requisitos y que el plazo siga abierto antes de solicitar.")
-    return "\n".join(lines)[:4000]
+        return label + "\\nNo se han encontrado anuncios recientes en este canal. Esto no significa que no haya empleo en tu zona; prueba otros sectores y los buscadores oficiales."
+    lines.append("Fuente: RSS oficial del Portal Único de Empleo / Sistema Nacional de Empleo.")
+    lines.append("Se excluyen anuncios con publicación de más de 30 días y plazos explícitos vencidos. Si no consta fecha final, el estado debe confirmarse en la oferta original.")
+    return "\\n".join(lines)[:3900]
 
 def tg(method, payload):
     # Never include the bot-token URL in an exception or log message.
