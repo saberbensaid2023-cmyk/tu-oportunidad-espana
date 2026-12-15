@@ -61,6 +61,29 @@ class AssistantToolTests(unittest.TestCase):
             result = app_module.employment_status_text()
         self.assertIn("no significa que no haya empleo", result)
 
+    def test_status_button_returns_live_job_cache_report(self):
+        update = {"callback_query": {
+            "id": "status-callback", "data": "estado_ofertas",
+            "message": {"chat": {"id": 123}, "message_id": 456}
+        }}
+        cache = {
+            "updated_at": "2026-12-15T10:00:00+00:00",
+            "successful_sources": 20,
+            "source_count": 45,
+            "source_errors": [{"sector": "RSS feed"}],
+            "jobs": [{"title": "Peón agrícola"}],
+        }
+        with patch.object(app_module, "tg") as telegram, patch.object(
+            app_module, "load_job_cache", return_value=cache
+        ):
+            response = app_module.app.test_client().post("/telegram", json=update)
+        self.assertEqual(response.status_code, 200)
+        edit = next(call for call in telegram.call_args_list if call.args[0] == "editMessageText")
+        self.assertIn("Anuncios guardados: 1", edit.args[1]["text"])
+        self.assertIn("20/45", edit.args[1]["text"])
+        callbacks = [button.get("callback_data") for row in edit.args[1]["reply_markup"]["inline_keyboard"] for button in row]
+        self.assertIn("empleo", callbacks)
+
     def test_health_endpoint_reports_service_status(self):
         response = app_module.app.test_client().get("/healthz")
         self.assertEqual(response.status_code, 200)
