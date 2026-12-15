@@ -561,9 +561,47 @@ def telegram_webhook():
             elif data in SERVICE_TEXTS and data != "servicio_trabajo":
                 title, body = SERVICE_TEXTS[data]
                 text = title + "\n\n" + body
-                markup = {"inline_keyboard": [
-                    [{"text": "⬅️ Volver a servicios", "callback_data": "menu"}]
-                ]}
+                service_links = {
+                    "servicio_vivienda": [
+                        ("🏠 Idealista — alquileres", "https://www.idealista.com/alquiler-viviendas/"),
+                        ("🏘️ Fotocasa — alquileres", "https://www.fotocasa.es/es/alquiler/viviendas/"),
+                        ("🏡 Pisos.com — alquileres", "https://www.pisos.com/alquiler/"),
+                        ("🇦🇩 Vivienda — Junta de Andalucía", "https://www.juntadeandalucia.es/organismos/fomentoarticulaciondelterritorioyvivienda.html")
+                    ],
+                    "servicio_papeles": [
+                        ("🪪 Portal oficial de Extranjería", "https://www.inclusion.gob.es/web/migraciones/"),
+                        ("📅 Cita previa", "https://sede.administracionespublicas.gob.es/pagina/index/directorio/icpplus"),
+                        ("📂 Estado del expediente", "https://sede.administracionespublicas.gob.es/infoext2/"),
+                        ("📋 Formularios oficiales", "https://www.inclusion.gob.es/web/migraciones/modelos-generales")
+                    ],
+                    "servicio_dinero": [
+                        ("💼 Prestaciones y subsidios SEPE", "https://www.sepe.es/"),
+                        ("🏠 Ingreso Mínimo Vital", "https://imv.seg-social.es/"),
+                        ("🔎 Buscador de ayudas públicas", "https://administracion.gob.es/pagFront/empleoBecas/ayudasSubvenciones.htm"),
+                        ("🇦🇩 Ayudas Junta de Andalucía", "https://www.juntadeandalucia.es/servicios.html")
+                    ],
+                    "servicio_formacion": [
+                        ("🎓 Formación Profesional — TodoFP", "https://www.todofp.es/"),
+                        ("🧰 Cursos SAE", "https://www.juntadeandalucia.es/organismos/sae/areas/formacion.html"),
+                        ("💼 Formación para el empleo — SEPE", "https://www.sepe.es/"),
+                        ("🌍 CV europeo — Europass", "https://europa.eu/europass/es"),
+                        ("📚 Becas de estudio", "https://www.becaseducacion.gob.es/")
+                    ],
+                    "servicio_herramientas": [
+                        ("🧭 Guías prácticas", None),
+                        ("🌍 Crear CV europeo — Europass", "https://europa.eu/europass/es"),
+                        ("📄 Informe de vida laboral — Importass", "https://portal.seg-social.gob.es/"),
+                        ("🧾 Consultar derechos laborales — SEPE", "https://www.sepe.es/")
+                    ]
+                }
+                rows = []
+                for label, url in service_links.get(data, []):
+                    if url:
+                        rows.append([{"text": label, "url": url}])
+                    else:
+                        rows.append([{"text": label, "callback_data": "guias"}])
+                rows.append([{"text": "⬅️ Volver a servicios", "callback_data": "menu"}])
+                markup = {"inline_keyboard": rows}
             elif data in ("empleo", "servicio_trabajo"):
                 text = ("💼 TRABAJO EN ESPAÑA\n\n"
                         "Elige una profesión o familia profesional. Hay oficios de obra, electricidad, mecánica, industria, transporte, hostelería, campo y servicios.\n\n"
