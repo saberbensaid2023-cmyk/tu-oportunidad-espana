@@ -16,11 +16,41 @@ WEBHOOK_SECRET = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
 API = f"https://api.telegram.org/bot{TOKEN}"
 
 SECTIONS = {
-    "ayudas": ("💶 Ayudas y subvenciones", "Consulta convocatorias y requisitos en fuentes oficiales.\n\n• Buscador de ayudas: https://administracion.gob.es/pag_Home/atencionCiudadana/BuscadorAyudas.html\n• Becas: https://www.becaseducacion.gob.es/\n• Junta de Andalucía: https://www.juntadeandalucia.es/servicios.html"),
-    "noticias": ("📰 Noticias de España", "Fuentes oficiales para contrastar noticias y normas.\n\n• La Moncloa: https://www.lamoncloa.gob.es/\n• BOE: https://www.boe.es/\n• Junta de Andalucía: https://www.juntadeandalucia.es/organismos.html"),
+    "ayudas": ("💶 Ayudas y subvenciones", "Encuentra ayudas públicas y comprueba siempre los requisitos, plazos e ingresos permitidos.\n\n• Ayudas generales y convocatorias estatales.\n• Prestaciones y subsidios por desempleo.\n• Ingreso Mínimo Vital y Seguridad Social.\n• Becas y ayudas al estudio.\n\nImportante: presentar una solicitud no garantiza que la ayuda sea concedida."),
+    "noticias": ("📰 Noticias de España", "Consulta información y cambios oficiales antes de compartirlos.\n\n• Normas publicadas en el BOE.\n• Comunicados del Gobierno de España.\n• Noticias y servicios de la Junta de Andalucía.\n\nConsejo: comprueba la fecha y la fuente original; no te fíes solo de titulares o mensajes reenviados."),
     "empleo": ("💼 Ofertas de empleo", "Selecciona un sector para consultar ofertas publicadas en el Portal Único de Empleo del Sistema Nacional de Empleo."),
-    "residencia": ("🪪 Extranjería y residencia", "Consulta trámites y fuentes oficiales.\n\n• Portal de Inmigración: https://www.inclusion.gob.es/web/migraciones/\n• Cita previa: https://sede.administracionespublicas.gob.es/pagina/index/directorio/icpplus\n• Sede electrónica: https://sede.administracionespublicas.gob.es/\n\nLa respuesta depende de cada expediente; esto no es asesoramiento jurídico individual."),
-    "estudios": ("🎓 Formación y estudios", "Recursos para formación, becas y acreditaciones.\n\n• TodoFP: https://www.todofp.es/\n• Becas: https://www.becaseducacion.gob.es/\n• Formación para el empleo en Andalucía: https://www.juntadeandalucia.es/organismos/sae/areas/formacion.html\n• Europass: https://europa.eu/europass/es"),
+    "residencia": ("🪪 Extranjería y residencia", "Información oficial para orientarte en trámites de extranjería.\n\n• Autorizaciones iniciales y modificaciones.\n• Renovaciones y documentación.\n• Cita previa para huellas y trámites de Policía.\n• Consulta del estado de expedientes.\n\nAntes de presentar nada, revisa la hoja informativa y los requisitos vigentes. Los plazos y documentos dependen de tu autorización y situación. Este bot ofrece orientación general, no asesoramiento jurídico individual."),
+    "estudios": ("🎓 Formación y estudios", "Busca formación gratuita o subvencionada y acredita tus competencias.\n\n• Formación Profesional y certificados profesionales.\n• Cursos para personas desempleadas u ocupadas.\n• Becas y ayudas al estudio.\n• CV y perfil profesional europeo (Europass).\n\nComprueba con el centro si hay plazas, si el curso es gratuito y qué requisitos de acceso tiene."),
+}
+
+SECTION_LINKS = {
+    "ayudas": [
+        ("🔎 Buscador oficial de ayudas", "https://administracion.gob.es/pagFront/empleoBecas/ayudasSubvenciones.htm"),
+        ("💼 Prestaciones y subsidios SEPE", "https://www.sepe.es/"),
+        ("🏠 Ingreso Mínimo Vital", "https://www.seg-social.es/"),
+        ("🎓 Becas de educación", "https://www.becaseducacion.gob.es/"),
+        ("🇦🇩 Ayudas Junta de Andalucía", "https://www.juntadeandalucia.es/servicios.html"),
+    ],
+    "noticias": [
+        ("📜 Boletín Oficial del Estado", "https://www.boe.es/"),
+        ("🏛️ La Moncloa", "https://www.lamoncloa.gob.es/"),
+        ("🇦🇩 Junta de Andalucía", "https://www.juntadeandalucia.es/organismos.html"),
+        ("📰 Agencia EFE", "https://efe.com/"),
+    ],
+    "residencia": [
+        ("🪪 Portal oficial de Inmigración", "https://www.inclusion.gob.es/web/migraciones/"),
+        ("📅 Cita previa Extranjería / Policía", "https://sede.administracionespublicas.gob.es/pagina/index/directorio/icpplus"),
+        ("📂 Consulta estado de expediente", "https://sede.administracionespublicas.gob.es/infoext2/"),
+        ("💻 Sede electrónica", "https://sede.administracionespublicas.gob.es/"),
+        ("📋 Formularios oficiales", "https://www.inclusion.gob.es/web/migraciones/modelos-generales"),
+    ],
+    "estudios": [
+        ("🎓 Formación Profesional - TodoFP", "https://www.todofp.es/"),
+        ("📚 Becas y ayudas", "https://www.becaseducacion.gob.es/"),
+        ("🧰 Cursos y formación SAE", "https://www.juntadeandalucia.es/organismos/sae/areas/formacion.html"),
+        ("🧑‍🏭 Formación para el empleo - SEPE", "https://www.sepe.es/"),
+        ("🌍 Europass - CV europeo", "https://europa.eu/europass/es"),
+    ],
 }
 
 JOB_FEEDS = {
@@ -144,7 +174,9 @@ def telegram_webhook():
             elif data in SECTIONS:
                 title, body = SECTIONS[data]
                 text = title + "\n\n" + body
-                markup = {"inline_keyboard": [[{"text": "⬅️ Volver al menú", "callback_data": "menu"}]]}
+                rows = [[{"text": label, "url": url}] for label, url in SECTION_LINKS.get(data, [])]
+                rows.append([{"text": "⬅️ Volver al menú", "callback_data": "menu"}])
+                markup = {"inline_keyboard": rows}
             else:
                 return jsonify({"ok": True})
             tg("editMessageText", {"chat_id": chat_id, "message_id": message_id,
