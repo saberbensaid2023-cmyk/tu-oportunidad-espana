@@ -56,6 +56,22 @@ class EmploymentCacheTests(unittest.TestCase):
         body = json.loads(request.call_args.args[0].data.decode("utf-8"))
         self.assertEqual(body["locationCodes"], ["es"])
 
+    def test_partial_refresh_retains_jobs_from_failed_sector(self):
+        previous = {
+            "jobs": [
+                {"title": "Peón agrícola", "url": "https://old.example/agri", "sector": "Agricultura y alimentación"},
+                {"title": "Electricista", "url": "https://old.example/electric", "sector": "Electricidad y energía"},
+            ]
+        }
+        fresh = [{"title": "Nuevo anuncio EURES", "url": "https://new.example/job", "sector": "EURES"}]
+        errors = [{"sector": "Agricultura y alimentación", "error": "TimeoutError"}]
+        payload = build_cache_payload(fresh, errors, self.now, previous, source_count=3)
+        urls = {job["url"] for job in payload["jobs"]}
+        self.assertIn("https://old.example/agri", urls)
+        self.assertNotIn("https://old.example/electric", urls)
+        self.assertIn("https://new.example/job", urls)
+        self.assertEqual(payload["retained_failed_source_jobs"], 1)
+
     def test_nonempty_refresh_replaces_cache(self):
         fresh = [{"title": "Electricista", "published": "2026-12-15"}]
         payload = build_cache_payload(fresh, [], self.now, self.previous, source_count=44)
