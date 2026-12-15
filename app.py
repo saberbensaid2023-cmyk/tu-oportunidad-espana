@@ -579,13 +579,49 @@ def fetch_text_jobs(incoming):
     payload = load_job_cache()
     value = (incoming or "").lower()
     province = next((p for p in PROVINCIAS if p.lower() in value), None)
-    if not province and any(alias in value for alias in ("moguer", "lepe", "ayamonte", "isla cristina", "cartaya", "palos de la frontera", "almonte", "hinojos", "aracena", "punta umbria", "punta umbría", "ويلبا")):
+    arabic_places = {
+        "Huelva": ("هويلفا", "ويلبا", "ويلفا", "موغير", "ليبي", "أيّامونتي", "ايامونتي", "إيسلا كريستينا"),
+        "Cádiz": ("قادس", "كاديز", "خيريث"),
+        "Sevilla": ("إشبيلية", "اشبيلية"),
+        "Córdoba": ("قرطبة",),
+        "Málaga": ("مالقة", "مالاغا"),
+        "Granada": ("غرناطة",),
+        "Almería": ("ألميريا", "الميريا"),
+        "Jaén": ("خاين", "جيان"),
+        "Madrid": ("مدريد",),
+        "Barcelona": ("برشلونة",),
+        "Valencia": ("فالنسيا",),
+        "Murcia": ("مورسيا",),
+        "Zaragoza": ("سرقسطة",),
+        "Toledo": ("طليطلة",)
+    }
+    if not province:
+        province = next((name for name, aliases in arabic_places.items()
+                         if any(alias in value for alias in aliases)), None)
+    if not province and any(alias in value for alias in ("moguer", "lepe", "ayamonte", "isla cristina", "cartaya", "palos de la frontera", "almonte", "hinojos", "aracena", "punta umbria", "punta umbría")):
         province = "Huelva"
     jobs = list(payload.get("jobs", []))
     if province:
         jobs = [job for job in jobs if province in job.get("province_hits", [])]
     ignored = {"busco", "buscar", "trabajo", "empleo", "oferta", "ofertas", "quiero", "necesito", "para", "cerca", "the", "job"}
     terms = [t for t in re.findall(r"[a-záéíóúüñ]{4,}", value) if t not in ignored and t not in {p.lower() for p in PROVINCIAS}]
+    arabic_job_terms = {
+        "زراعة": ("agricultura", "agricola", "campo", "peon agricola", "recolector"),
+        "فلاحة": ("agricultura", "agricola", "campo", "peon agricola", "recolector"),
+        "زراعي": ("agricultura", "agricola", "campo", "peon agricola"),
+        "تنظيف": ("limpieza", "limpiador", "personal de limpieza"),
+        "كهرباء": ("electricista", "electricidad", "mantenimiento electrico"),
+        "ميكانيكي": ("mecanico", "electromecanico", "mecanica"),
+        "سائق": ("conductor", "repartidor", "transportista"),
+        "مخزن": ("almacen", "mozo de almacen", "carretillero"),
+        "مطعم": ("camarero", "cocinero", "hosteleria"),
+        "فندق": ("hotel", "hosteleria", "recepcionista"),
+        "بناء": ("construccion", "albañil", "peon de obra"),
+        "حراسة": ("vigilante", "seguridad")
+    }
+    for arabic, equivalents in arabic_job_terms.items():
+        if arabic in value:
+            terms.extend(equivalents)
     if terms:
         matched = [j for j in jobs if any(t in (j.get("title", "") + " " + j.get("description", "") + " " + j.get("sector", "")).lower() for t in terms)]
         jobs = matched
