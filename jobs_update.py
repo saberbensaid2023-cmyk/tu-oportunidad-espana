@@ -263,7 +263,19 @@ def build_cache_payload(jobs, errors, now, previous=None, source_count=None):
     previous_jobs = previous.get("jobs", [])
     if not isinstance(previous_jobs, list):
         previous_jobs = []
-    if not jobs and previous_jobs:
+    failed_sectors = {item.get("sector") for item in errors}
+    fresh_jobs = list(jobs)
+    # Retain the last known listings for any profession feed that failed,
+    # instead of silently removing that whole family during a partial refresh.
+    retained = [item for item in previous_jobs if item.get("sector") in failed_sectors]
+    combined = []
+    seen = set()
+    for item in fresh_jobs + retained:
+        key = item.get("url") or (item.get("title", "") + item.get("sector", ""))
+        if key not in seen:
+            seen.add(key)
+            combined.append(item)
+    if not fresh_jobs and previous_jobs:
         payload = dict(previous)
         payload["last_attempt_at"] = now.isoformat()
         payload["source_count"] = source_count
@@ -280,8 +292,9 @@ def build_cache_payload(jobs, errors, now, previous=None, source_count=None):
         "max_age_days": MAX_AGE_DAYS,
         "source_count": source_count,
         "successful_sources": max(0, source_count - len(errors)),
-        "jobs": sorted(jobs, key=lambda x: x.get("published") or "", reverse=True),
-        "source_errors": errors
+        "jobs": sorted(combined, key=lambda x: x.get("published") or "", reverse=True),
+        "source_errors": errors,
+        "retained_failed_source_jobs": len(retained)
     }
 
 
