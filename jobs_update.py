@@ -72,7 +72,7 @@ def text(node, names):
     for name in names:
         found = node.find(".//" + name)
         if found is not None and found.text:
-            return re.sub(r"\\s+", " ", found.text).strip()
+            return re.sub(r"\s+", " ", found.text).strip()
     return ""
 
 def parse_date(value):
