@@ -708,6 +708,10 @@ app = Flask(__name__)
 def health():
     return "Tu Oportunidad España está activa", 200
 
+@app.get("/healthz")
+def healthz():
+    return jsonify({"status": "ok", "service": "tu-oportunidad-espana"}), 200
+
 @app.post("/telegram")
 def telegram_webhook():
     if WEBHOOK_SECRET and request.headers.get("X-Telegram-Bot-Api-Secret-Token") != WEBHOOK_SECRET:
@@ -717,7 +721,7 @@ def telegram_webhook():
         message = update.get("message") or update.get("edited_message")
         if message and message.get("text"):
             incoming = message.get("text", "").strip()
-            command = incoming.split(" ", 1)[0].lower()
+            command = incoming.split(" ", 1)[0].lower().split("@", 1)[0]
             chat_id = message["chat"]["id"]
             if command in ("/start", "/help", "/menu"):
                 tg("sendMessage", {"chat_id": chat_id,
@@ -999,9 +1003,15 @@ def telegram_webhook():
                 tg("sendMessage", response_payload)
     except Exception:
         log.exception("Error processing Telegram update")
+        # A non-2xx response lets Telegram retry a failed update instead of silently dropping it.
+        return jsonify({"ok": False, "error": "temporary_processing_failure"}), 500
     return jsonify({"ok": True})
 
 if PUBLIC_URL:
-    result = tg("setWebhook", {"url": PUBLIC_URL + "/telegram",
-        "secret_token": WEBHOOK_SECRET} if WEBHOOK_SECRET else {"url": PUBLIC_URL + "/telegram"})
-    log.info("Telegram webhook configured: %s", result)
+    try:
+        result = tg("setWebhook", {"url": PUBLIC_URL + "/telegram",
+            "secret_token": WEBHOOK_SECRET} if WEBHOOK_SECRET else {"url": PUBLIC_URL + "/telegram"})
+        log.info("Telegram webhook configured: %s", result)
+    except Exception:
+        # Keep the web service bootable during a temporary Telegram API/network outage.
+        log.exception("Telegram webhook configuration failed; service startup will continue")
