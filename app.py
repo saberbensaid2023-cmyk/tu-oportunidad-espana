@@ -287,12 +287,19 @@ def fetch_jobs(key):
     return "\n".join(lines)[:4000]
 
 def tg(method, payload):
-    r = requests.post(f"{API}/{method}", json=payload, timeout=20)
-    r.raise_for_status()
-    data = r.json()
-    if not data.get("ok"):
-        raise RuntimeError(f"Telegram API error: {data}")
-    return data.get("result")
+    # Never include the bot-token URL in an exception or log message.
+    try:
+        r = requests.post(f"{API}/{method}", json=payload, timeout=20)
+        try:
+            data = r.json()
+        except ValueError:
+            data = {}
+        if not r.ok or not data.get("ok"):
+            description = data.get("description", "respuesta no válida de Telegram")
+            raise RuntimeError(f"Telegram {method} failed (HTTP {r.status_code}): {description}")
+        return data.get("result")
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Telegram {method} network error: {type(exc).__name__}") from None
 
 app = Flask(__name__)
 
@@ -481,9 +488,19 @@ def telegram_webhook():
                 markup = {"inline_keyboard": rows}
             else:
                 return jsonify({"ok": True})
-            tg("editMessageText", {"chat_id": chat_id, "message_id": message_id,
-                                   "text": text, "reply_markup": markup,
-                                   "disable_web_page_preview": True})
+            response_payload = {"chat_id": chat_id, "text": text,
+                                "reply_markup": markup,
+                                "disable_web_page_preview": True}
+            try:
+                # Edit the existing bot message first.
+                tg("editMessageText", {"chat_id": chat_id, "message_id": message_id,
+                                       "text": text, "reply_markup": markup,
+                                       "disable_web_page_preview": True})
+            except Exception as edit_error:
+                # If Telegram refuses the edit, still deliver the button result
+                # as a new message so the user never gets a silent button tap.
+                log.warning("Could not edit callback message; sending a new one: %s", edit_error)
+                tg("sendMessage", response_payload)
     except Exception:
         log.exception("Error processing Telegram update")
     return jsonify({"ok": True})
