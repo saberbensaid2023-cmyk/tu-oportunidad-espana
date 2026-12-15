@@ -3,6 +3,7 @@ import logging
 import re
 import html
 import xml.etree.ElementTree as ET
+from datetime import date
 
 import requests
 from flask import Flask, request, jsonify
@@ -53,6 +54,27 @@ SECTION_LINKS = {
     ],
 }
 
+
+DAILY_TIPS = [
+    ("Antes de aceptar un empleo", "Pide por escrito el salario bruto, horario, tipo de contrato, lugar de trabajo y duración. Guarda una copia del contrato y de tus nóminas."),
+    ("Cuidado con las falsas ofertas", "Desconfía si te piden dinero para conseguir un trabajo, comprar material obligatorio o reservar una entrevista. Comprueba la empresa antes de enviar documentos."),
+    ("Prepara tu CV", "Incluye teléfono y correo correctos, experiencia, tareas realizadas, idiomas, carnet de conducir y disponibilidad. Adapta el CV al puesto."),
+    ("Antes de pedir una ayuda", "Comprueba los ingresos que se tienen en cuenta, la unidad familiar, el plazo y los documentos. Guarda el justificante de presentación."),
+    ("Para una cita de extranjería", "Revisa el trámite exacto, lleva el justificante de cita y prepara originales y copias de los documentos indicados en la fuente oficial."),
+    ("Busca formación útil", "Antes de inscribirte, pregunta si el curso es gratuito, si conduce a un certificado profesional, qué prácticas incluye y cuáles son los requisitos."),
+    ("Guarda tus documentos", "Conserva contratos, nóminas, vida laboral, resoluciones, resguardos y justificantes en una carpeta segura, con copias digitales."),
+    ("Evita estafas de alquiler", "No envíes reservas ni depósitos sin verificar la vivienda, la identidad de quien alquila y las condiciones por escrito."),
+    ("Si pierdes tu empleo", "Solicita información al SEPE cuanto antes y comprueba los plazos aplicables a tu situación. No des por hecho que todas las bajas dan derecho a prestación."),
+    ("Comprueba las noticias", "Antes de compartir una noticia sobre ayudas, extranjería o trabajo, busca la publicación oficial y comprueba su fecha.")
+]
+
+GUIDES = {
+    "guia_cv": ("📝 Guía rápida para tu CV", "1. Usa un título profesional claro.\\n2. Pon primero la experiencia relacionada con el puesto.\\n3. Describe tareas concretas, no solo el nombre del cargo.\\n4. Añade formación, idiomas y permisos relevantes.\\n5. Revisa teléfono, correo y ortografía.\\n6. Guarda el CV en PDF y adapta una versión a cada oferta.\\n\\nNo incluyas datos personales innecesarios como número de pasaporte o datos bancarios."),
+    "guia_estafa": ("🛡️ Cómo reconocer una oferta falsa", "Desconfía si:\\n• Te piden pagar para contratarte.\\n• Prometen un sueldo extraordinario sin entrevista ni detalles.\\n• Te presionan para enviar documentos o datos bancarios.\\n• El correo no corresponde a la empresa.\\n\\nComprueba la empresa por canales independientes y no envíes dinero ni claves. Si sospechas de un fraude, conserva mensajes y justificantes."),
+    "guia_cita": ("📅 Prepara tu cita de extranjería", "1. Confirma qué trámite has reservado.\\n2. Comprueba los requisitos en la web oficial para ese trámite concreto.\\n3. Prepara el formulario y la tasa que correspondan.\\n4. Lleva pasaporte, TIE si procede, justificante de cita y documentos exigidos.\\n5. Guarda el resguardo que te entreguen.\\n\\nLos documentos cambian según el trámite y tu situación. No uses una lista genérica como garantía de que tu expediente está completo."),
+    "guia_curso": ("🎓 Elige bien un curso", "Antes de apuntarte, pregunta:\\n• ¿Es gratuito o tiene costes?\\n• ¿Qué certificado o acreditación obtendré?\\n• ¿Está reconocido oficialmente?\\n• ¿Incluye prácticas y dónde?\\n• ¿Qué nivel de idioma o estudios exige?\\n• ¿Es compatible con tu horario de trabajo?\\n\\nPide el nombre exacto de la acreditación y compruébalo con el centro o la administración.")
+}
+
 JOB_FEEDS = {
     "job_agri": ("🌱 Agricultura y alimentación", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Agricultura_Jardineria_Alimentacion.xml"),
     "job_warehouse": ("📦 Almacenes y reponedores", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Almacenes_Reponedores.xml"),
@@ -66,7 +88,8 @@ JOB_FEEDS = {
 def keyboard():
     labels = [("ayudas", "💶 Ayudas y subvenciones"), ("noticias", "📰 Noticias de España"),
               ("empleo", "💼 Ofertas de empleo"), ("residencia", "🪪 Extranjería y residencia"),
-              ("estudios", "🎓 Formación y estudios")]
+              ("estudios", "🎓 Formación y estudios"), ("consejo", "💡 Consejo del día"),
+              ("guias", "🧭 Guías prácticas")]
     return {"inline_keyboard": [[{"text": label, "callback_data": key}] for key, label in labels]}
 
 def jobs_keyboard():
@@ -154,6 +177,29 @@ def telegram_webhook():
             elif data == "empleo":
                 text = SECTIONS["empleo"][0] + "\n\n" + SECTIONS["empleo"][1]
                 markup = jobs_keyboard()
+            elif data == "consejo":
+                title, tip = DAILY_TIPS[(date.today().timetuple().tm_yday - 1) % len(DAILY_TIPS)]
+                text = "💡 Consejo del día\\n\\n" + title + "\\n\\n" + tip + "\\n\\nVuelve mañana para leer otro consejo."
+                markup = {"inline_keyboard": [
+                    [{"text": "🔄 Otro consejo", "callback_data": "consejo"}],
+                    [{"text": "🧭 Guías prácticas", "callback_data": "guias"}],
+                    [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                ]}
+            elif data == "guias":
+                text = "🧭 Guías prácticas\\n\\nElige el tema que necesitas:"
+                markup = {"inline_keyboard": [
+                    [{"text": "📝 Preparar un CV", "callback_data": "guia_cv"}],
+                    [{"text": "🛡️ Evitar ofertas falsas", "callback_data": "guia_estafa"}],
+                    [{"text": "📅 Preparar cita de extranjería", "callback_data": "guia_cita"}],
+                    [{"text": "🎓 Elegir un curso", "callback_data": "guia_curso"}],
+                    [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                ]}
+            elif data in GUIDES:
+                text = GUIDES[data][0] + "\\n\\n" + GUIDES[data][1]
+                markup = {"inline_keyboard": [
+                    [{"text": "⬅️ Volver a las guías", "callback_data": "guias"}],
+                    [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                ]}
             elif data in JOB_FEEDS:
                 try:
                     text = fetch_jobs(data)
