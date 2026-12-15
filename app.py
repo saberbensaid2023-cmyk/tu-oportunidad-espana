@@ -386,12 +386,49 @@ def fetch_text_jobs(incoming):
 
 def fetch_jobs(key):
     label, url = JOB_FEEDS[key]
+    sector_terms = {
+        "job_admin": ["administrativ", "secretari", "contable", "recepcionist"],
+        "job_agri": ["agricult", "agrari", "campo", "recolec", "fruta", "jardin"],
+        "job_warehouse": ["almac", "mozo", "carretill", "logistic", "reponed", "pedido"],
+        "job_first": ["aprendiz", "practicas", "junior", "sin experiencia"],
+        "job_arch": ["arquitect", "diseñ", "interior"],
+        "job_sales": ["comercial", "ventas", "vendedor", "dependient"],
+        "job_culture": ["comunic", "cultura", "periodist", "audiovisual"],
+        "job_drivers": ["conductor", "chofer", "transport", "repart"],
+        "job_build": ["albañil", "constru", "obra", "fontan", "encofr", "pladur"],
+        "job_shop": ["dependient", "cajero", "comercio", "vendedor"],
+        "job_social": ["psicolog", "trabajador social", "abogado", "integrador social"],
+        "job_exec": ["director", "gerente", "responsable", "jefe"],
+        "job_education": ["profesor", "docente", "educador", "formador", "maestro"],
+        "job_electric": ["electric", "energia", "fotovolta", "solar", "electromec"],
+        "job_factory": ["operario", "produccion", "fabrica", "industria", "montador"],
+        "job_hotel": ["camarero", "cocinero", "hotel", "restaur", "turismo", "hostel"],
+        "job_it": ["informatic", "software", "programador", "sistemas", "telecom"],
+        "job_engineer": ["ingenier", "calidad", "tecnico", "analista"],
+        "job_clean": ["limpieza", "limpiador", "cuidador", "asistente domiciliario"],
+        "job_metal": ["mecanico", "soldador", "metal", "tornero", "fresador"],
+        "job_beauty": ["peluquer", "estetic", "belleza"],
+        "job_health": ["medico", "enfermer", "sanitario", "deporte", "fisioterap"],
+        "job_security": ["vigilante", "seguridad", "guardia"],
+        "job_first_special": ["aprendiz", "practicas", "primer empleo"],
+        "job_disability": []
+    }
+    try:
+        payload = load_job_cache()
+        terms = sector_terms.get(key, [])
+        jobs = [job for job in payload.get("jobs", [])
+                if terms and any(term in (job.get("title", "") + " " + job.get("description", "")).lower() for term in terms)]
+        if jobs:
+            jobs.sort(key=lambda x: x.get("published") or "", reverse=True)
+            return format_job_results(jobs, label + " — ofertas EURES y fuentes oficiales", payload)
+    except Exception:
+        log.exception("Could not search cached EURES employment listings")
     response = requests.get(url, timeout=12, headers={"User-Agent": "TuOportunidadEspana/1.0"})
     response.raise_for_status()
     root = ET.fromstring(response.content)
     items = root.findall(".//item") or root.findall(".//{*}entry")
     now = datetime.now(timezone.utc)
-    lines = [label, "Ofertas que aparecen actualmente en el canal oficial del Sistema Nacional de Empleo:", ""]
+    lines = [label, "Ofertas recientes del canal oficial del Sistema Nacional de Empleo:", ""]
     count = 0
     seen = set()
     for item in items:
@@ -422,23 +459,23 @@ def fetch_jobs(key):
         if deadline and deadline.date() < now.date():
             continue
         count += 1
-        lines.append(f"{count}. {title}")
+        lines.append(str(count) + ". " + title)
         if published:
-            lines.append(f"Publicado: {published.date().isoformat()}")
+            lines.append("Publicado: " + published.date().isoformat())
         if deadline:
-            lines.append(f"Plazo indicado por la fuente: hasta {deadline.date().isoformat()}")
+            lines.append("Plazo indicado: hasta " + deadline.date().isoformat())
         else:
-            lines.append("Plazo: la fuente no publica fecha final; confirma que sigue abierto al entrar.")
+            lines.append("⚠️ La fuente no indica fecha final; confirma que sigue abierta al entrar.")
         if description:
             lines.append(description[:320])
-        lines.append(f"Ver oferta y solicitar: {link}")
+        lines.append("Ver oferta y solicitar: " + link)
         lines.append("")
         if count >= 8:
             break
     if count == 0:
-        return label + "\nNo se han encontrado anuncios recientes en este canal. Esto no significa que no haya empleo en tu zona; prueba otros sectores y los buscadores oficiales."
+        return label + "\nNo se han encontrado anuncios recientes en este canal. Esto no significa que no haya empleo; consulta también los buscadores oficiales."
     lines.append("Fuente: RSS oficial del Portal Único de Empleo / Sistema Nacional de Empleo.")
-    lines.append("Se excluyen anuncios con publicación de más de 30 días y plazos explícitos vencidos. Si no consta fecha final, el estado debe confirmarse en la oferta original.")
+    lines.append("Se excluyen anuncios con publicación de más de 30 días y plazos explícitos vencidos.")
     return "\n".join(lines)[:3900]
 
 def tg(method, payload):
