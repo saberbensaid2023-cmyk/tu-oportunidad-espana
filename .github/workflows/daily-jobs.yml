@@ -28,6 +28,7 @@ jobs:
       - name: Publish cache to separate branch
         run: |
           git checkout --orphan jobs-cache
+          git rm -rf --cached .
           git add jobs_cache.json
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh daily employment cache"
           git push --force origin jobs-cache
