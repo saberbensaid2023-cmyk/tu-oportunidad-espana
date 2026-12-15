@@ -131,8 +131,17 @@ def fetch_eures_region(code, region_name):
         req = Request(endpoint, data=json.dumps(body).encode('utf-8'), headers={
             'Content-Type': 'application/json', 'Accept': 'application/json',
             'User-Agent': 'TuOportunidadEspana/1.0'})
-        with urlopen(req, timeout=12) as response:
-            data = json.loads(response.read().decode('utf-8'))
+        last_error = None
+        for attempt in range(2):
+            try:
+                with urlopen(req, timeout=20) as response:
+                    data = json.loads(response.read().decode('utf-8'))
+                last_error = None
+                break
+            except Exception as exc:
+                last_error = exc
+        if last_error:
+            raise last_error
         vacancies = data.get('jvs', [])
         if not vacancies:
             break
