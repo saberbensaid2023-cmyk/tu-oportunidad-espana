@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from io import BytesIO
 from unittest.mock import patch
 
-from jobs_update import build_cache_payload, fetch_one
+from jobs_update import build_cache_payload, fetch_one, fetch_eures_region
 
 
 class EmploymentCacheTests(unittest.TestCase):
@@ -37,6 +37,24 @@ class EmploymentCacheTests(unittest.TestCase):
         self.assertEqual(len(jobs), 1)
         self.assertIn("Huelva", jobs[0]["province_hits"])
         self.assertEqual(jobs[0]["title"], "Peon agricola en Huelva")
+
+    def test_national_eures_search_uses_spain_country_code(self):
+        import json
+        from unittest.mock import MagicMock
+
+        payload = {"jvs": [{
+            "id": "ES-123", "title": "Trabajador agrícola",
+            "description": "Trabajo en España", "creationDate": 1797336000000,
+            "locationMap": {}
+        }]}
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps(payload).encode("utf-8")
+        with patch("jobs_update.urlopen", return_value=response) as request:
+            jobs = fetch_eures_region("es", "España (búsqueda nacional)")
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["sector"], "EURES — España (búsqueda nacional)")
+        body = json.loads(request.call_args.args[0].data.decode("utf-8"))
+        self.assertEqual(body["locationCodes"], ["es"])
 
     def test_nonempty_refresh_replaces_cache(self):
         fresh = [{"title": "Electricista", "published": "2026-12-15"}]
