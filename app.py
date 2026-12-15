@@ -47,7 +47,7 @@ def jobs_keyboard():
 def clean_text(value):
     value = re.sub(r"<[^>]+>", " ", value or "")
     value = html.unescape(value)
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 def fetch_jobs(key):
     label, url = JOB_FEEDS[key]
@@ -80,10 +80,10 @@ def fetch_jobs(key):
             lines.append(f"Inscripción / detalles: {link}")
         lines.append("")
     if count == 0:
-        return label + "\\nNo se han podido leer ofertas en este momento. Inténtalo más tarde o consulta el portal oficial."
+        return label + "\nNo se han podido leer ofertas en este momento. Inténtalo más tarde o consulta el portal oficial."
     lines.append("Fuente oficial RSS: Portal Único de Empleo / Sistema Nacional de Empleo.")
     lines.append("Comprueba los requisitos y que el plazo siga abierto antes de solicitar.")
-    return "\\n".join(lines)[:4000]
+    return "\n".join(lines)[:4000]
 
 def tg(method, payload):
     r = requests.post(f"{API}/{method}", json=payload, timeout=20)
@@ -109,7 +109,7 @@ def telegram_webhook():
         if message and message.get("text", "").split(" ", 1)[0] in ("/start", "/help"):
             chat_id = message["chat"]["id"]
             tg("sendMessage", {"chat_id": chat_id,
-                "text": "🇪🇸 ¡Bienvenido/a a Tu Oportunidad España!\\n\\nElige una sección:",
+                "text": "🇪🇸 ¡Bienvenido/a a Tu Oportunidad España!\n\nElige una sección:",
                 "reply_markup": keyboard()})
         callback = update.get("callback_query")
         if callback:
@@ -119,22 +119,22 @@ def telegram_webhook():
             chat_id = msg.get("chat", {}).get("id")
             message_id = msg.get("message_id")
             if data == "menu":
-                text = "🇪🇸 Tu Oportunidad España\\n\\nElige una sección:"
+                text = "🇪🇸 Tu Oportunidad España\n\nElige una sección:"
                 markup = keyboard()
             elif data == "empleo":
-                text = SECTIONS["empleo"][0] + "\\n\\n" + SECTIONS["empleo"][1]
+                text = SECTIONS["empleo"][0] + "\n\n" + SECTIONS["empleo"][1]
                 markup = jobs_keyboard()
             elif data in JOB_FEEDS:
                 try:
                     text = fetch_jobs(data)
                 except Exception:
                     log.exception("Could not fetch employment RSS feed: %s", data)
-                    text = JOB_FEEDS[data][0] + "\\nNo se pudo consultar el feed ahora mismo. Prueba de nuevo más tarde."
+                    text = JOB_FEEDS[data][0] + "\nNo se pudo consultar el feed ahora mismo. Prueba de nuevo más tarde."
                 markup = {"inline_keyboard": [[{"text": "⬅️ Sectores de empleo", "callback_data": "empleo"}],
                                                [{"text": "🏠 Menú principal", "callback_data": "menu"}]]}
             elif data in SECTIONS:
                 title, body = SECTIONS[data]
-                text = title + "\\n\\n" + body
+                text = title + "\n\n" + body
                 markup = {"inline_keyboard": [[{"text": "⬅️ Volver al menú", "callback_data": "menu"}]]}
             else:
                 return jsonify({"ok": True})
