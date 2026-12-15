@@ -250,7 +250,7 @@ def main():
         except Exception:
             payload = {}
         payload["last_attempt_at"] = now.isoformat()
-        payload["source_count"] = len(FEEDS)
+        payload["source_count"] = len(FEEDS) + len(EURES_REGIONS)
         payload["successful_sources"] = 0
         payload["source_errors"] = errors
         payload["warning"] = "No se pudo actualizar ninguna fuente; se conserva la última descarga válida."
