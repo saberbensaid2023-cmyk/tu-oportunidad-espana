@@ -117,7 +117,7 @@ PROVINCES = {
 def fetch_eures_region(code, region_name):
     endpoint = 'https://europa.eu/eures/api/jv-searchengine/public/jv-search/search'
     found = []
-    for page in range(1, 3):
+    for page in range(1, 6):
         body = {
             'resultsPerPage': 50, 'page': page, 'sortSearch': 'MOST_RECENT',
             'keywords': [], 'specificSearchCode': 'EVERYWHERE', 'publicationPeriod': 'LAST_MONTH',
@@ -144,8 +144,6 @@ def fetch_eures_region(code, region_name):
                 continue
             created = item.get('creationDate')
             published = datetime.fromtimestamp(created / 1000, tz=timezone.utc) if created else None
-            if published and published < datetime.now(timezone.utc) - timedelta(days=30):
-                continue
             locmap = item.get('locationMap') or {}
             codes = [str(c).upper() for vals in locmap.values() if isinstance(vals, list) for c in vals]
             provinces = sorted({NUTS3_PROVINCES[c] for c in codes if c in NUTS3_PROVINCES})
