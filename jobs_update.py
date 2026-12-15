@@ -7,13 +7,31 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 FEEDS = {
+    "Administración": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Administracion.xml",
     "Agricultura y alimentación": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Agricultura_Jardineria_Alimentacion.xml",
     "Almacenes y logística": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Almacenes_Reponedores.xml",
+    "Aprendices y primer empleo": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Aprendices_PrimerEmpleo.xml",
+    "Arquitectura y diseño": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Arquitectura_Diseno.xml",
+    "Comercial y ventas": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Comercial_Ventas.xml",
+    "Comunicación y cultura": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Comunicacion_Cultura_Entretenimiento.xml",
+    "Conductores y transporte": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Conductores_Transporte.xml",
+    "Construcción": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+    "Dependientes y comercio": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Dependientes_Informacion.xml",
+    "Derecho y ciencias sociales": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Derecho_Psicologia_CienciasSociales.xml",
+    "Directivos": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Directivos.xml",
+    "Educación y servicios sociales": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Educacion_ServiciosSociales.xml",
+    "Electricidad y energía": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Electricidad_Electronica_Energia.xml",
+    "Fábricas e industria": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Fabricas_Industria.xml",
     "Hostelería y turismo": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Hosteleria_Turismo.xml",
+    "Informática y telecomunicaciones": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Informatica_Telecomunicaciones.xml",
+    "Ingeniería y calidad": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Ingenieria_Calidad_Ciencias.xml",
     "Limpieza y cuidados": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Limpieza_CuidadoDePersonas.xml",
     "Metal y mecánica": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Metal_Mecanica.xml",
-    "Conductores y transporte": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Conductores_Transporte.xml",
-    "Construcción y reformas": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+    "Peluquería y estética": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Peluqueria_Estetica.xml",
+    "Salud y deporte": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Salud_Deporte.xml",
+    "Vigilancia y servicios": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Vigilancia_Servicios.xml",
+    "Ofertas para primer empleo": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Ofertas_PrimerEmpleo.xml",
+    "Ofertas para personas con discapacidad": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Ofertas_Discapacitados.xml",
 }
 PROVINCES = {
     "Huelva": ["huelva", "moguer", "lepe", "ayamonte", "isla cristina", "alosno", "cartaya", "palos de la frontera", "trigueros", "bollullos par del condado", "rociana", "la palma del condado", "san juan del puerto", "punta umbria", "punta umbría", "aracena", "valverde del camino", "nerva", "cortegana"],
@@ -65,7 +83,7 @@ PROVINCES = {
     "Zamora": ["zamora"],
     "Zaragoza": ["zaragoza"],
 }
-MAX_AGE_DAYS = 45
+MAX_AGE_DAYS = 30
 OUT = Path("jobs_cache.json")
 
 def text(node, names):
