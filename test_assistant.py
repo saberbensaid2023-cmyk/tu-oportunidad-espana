@@ -1,5 +1,7 @@
 import os
 import unittest
+from unittest.mock import patch
+import app as app_module
 
 os.environ.setdefault("TELEGRAM_INFO_BOT_TOKEN", "test-token")
 os.environ.setdefault("TELEGRAM_WEBHOOK_SECRET", "")
@@ -28,6 +30,54 @@ class AssistantToolTests(unittest.TestCase):
         self.assertIn("familia_prov_4_22", callbacks)
         self.assertIn("familia_4", callbacks)
         self.assertEqual(family_provinces_keyboard(99), profession_keyboard())
+
+    def test_health_endpoint_reports_service_status(self):
+        response = app_module.app.test_client().get("/healthz")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "ok")
+
+    def test_webhook_rejects_invalid_secret(self):
+        original = app_module.WEBHOOK_SECRET
+        try:
+            app_module.WEBHOOK_SECRET = "expected-secret"
+            response = app_module.app.test_client().post("/telegram", json={})
+            self.assertEqual(response.status_code, 403)
+        finally:
+            app_module.WEBHOOK_SECRET = original
+
+    def test_family_callback_shows_province_filter_for_same_family(self):
+        update = {"callback_query": {
+            "id": "callback-1", "data": "familia_4",
+            "message": {"chat": {"id": 123}, "message_id": 456}
+        }}
+        with patch.object(app_module, "tg") as telegram, patch.object(
+            app_module, "fetch_family_jobs", return_value="Resultados de prueba"
+        ):
+            response = app_module.app.test_client().post("/telegram", json=update)
+        self.assertEqual(response.status_code, 200)
+        edit = next(call for call in telegram.call_args_list if call.args[0] == "editMessageText")
+        buttons = [button for row in edit.args[1]["reply_markup"]["inline_keyboard"] for button in row]
+        self.assertIn("familia_provincia_4", [button.get("callback_data") for button in buttons])
+
+    def test_family_province_callback_filters_selected_province(self):
+        update = {"callback_query": {
+            "id": "callback-2", "data": "familia_prov_4_22",
+            "message": {"chat": {"id": 123}, "message_id": 456}
+        }}
+        with patch.object(app_module, "tg") as telegram, patch.object(
+            app_module, "fetch_family_jobs", return_value="Resultados de Huelva"
+        ) as search:
+            response = app_module.app.test_client().post("/telegram", json=update)
+        self.assertEqual(response.status_code, 200)
+        search.assert_called_once_with(4, "Huelva")
+        edit = next(call for call in telegram.call_args_list if call.args[0] == "editMessageText")
+        self.assertIn("Huelva", edit.args[1]["text"])
+
+    def test_failed_telegram_delivery_returns_retryable_status(self):
+        update = {"message": {"text": "/start", "chat": {"id": 123}}}
+        with patch.object(app_module, "tg", side_effect=RuntimeError("test failure")):
+            response = app_module.app.test_client().post("/telegram", json=update)
+        self.assertEqual(response.status_code, 500)
 
     def test_arabic_job_intent_is_classified(self):
         self.assertEqual(classify_message("أبحث عن وظيفة في هويلفا"), "servicio_trabajo")
