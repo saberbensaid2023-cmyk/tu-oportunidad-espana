@@ -146,7 +146,7 @@ def jobs_keyboard():
 def keyboard():
     # A compact home screen: users may tap a service or simply write what they need.
     rows = [
-        [{"text": "💼 Trabajo", "callback_data": "servicio_trabajo"},
+        [{"text": "💼 Trabajo", "callback_data": "empleo"},
          {"text": "🏠 Vivienda", "callback_data": "servicio_vivienda"}],
         [{"text": "🪪 Papeles", "callback_data": "servicio_papeles"},
          {"text": "💶 Ayudas y dinero", "callback_data": "servicio_dinero"}],
@@ -360,13 +360,13 @@ def telegram_webhook():
                     [{"text": "⬅️ Volver a ayudas", "callback_data": "ayudas"}],
                     [{"text": "🏠 Menú principal", "callback_data": "menu"}]
                 ]}
-            elif data in SERVICE_TEXTS:
+            elif data in SERVICE_TEXTS and data != "servicio_trabajo":
                 title, body = SERVICE_TEXTS[data]
                 text = title + "\n\n" + body
                 markup = {"inline_keyboard": [
                     [{"text": "⬅️ Volver a servicios", "callback_data": "menu"}]
                 ]}
-            elif data == "empleo":
+            elif data in ("empleo", "servicio_trabajo"):
                 text = ("💼 TRABAJO EN ESPAÑA\n\n"
                         "Elige una profesión o familia profesional. Hay oficios de obra, electricidad, mecánica, industria, transporte, hostelería, campo y servicios.\n\n"
                         "Puedes escribir también el nombre exacto de tu oficio y tu ciudad. "
