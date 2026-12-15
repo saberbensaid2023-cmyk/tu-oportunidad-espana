@@ -45,7 +45,7 @@ class AssistantToolTests(unittest.TestCase):
             "updated_at": "2026-12-15T10:00:00+00:00",
             "successful_sources": 20,
             "source_count": 45,
-            "source_errors": [{"sector": "RSS feed"}],
+            "source_errors": [{"sector": "RSS feed " + str(i)} for i in range(25)],
             "jobs": [{"title": "Peón agrícola"}],
             "retained_failed_source_jobs": 3,
         }
@@ -53,7 +53,9 @@ class AssistantToolTests(unittest.TestCase):
             result = app_module.employment_status_text()
         self.assertIn("Anuncios guardados: 1", result)
         self.assertIn("20/45", result)
-        self.assertIn("Canales temporalmente sin respuesta: 1", result)
+        self.assertIn("EURES: 20/20", result)
+        self.assertIn("RSS del Sistema Nacional de Empleo: 0/25", result)
+        self.assertIn("Canales temporalmente sin respuesta: 25", result)
         self.assertIn("Anuncios conservados de canales con fallos: 3", result)
 
     def test_employment_status_handles_unavailable_cache_safely(self):
