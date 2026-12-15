@@ -4,7 +4,7 @@ import unittest
 os.environ.setdefault("TELEGRAM_INFO_BOT_TOKEN", "test-token")
 os.environ.setdefault("TELEGRAM_WEBHOOK_SECRET", "")
 
-from app import classify_message, specialist_reply, filter_family_jobs
+from app import classify_message, specialist_reply, filter_family_jobs, family_provinces_keyboard, profession_keyboard
 
 
 class AssistantToolTests(unittest.TestCase):
@@ -22,6 +22,13 @@ class AssistantToolTests(unittest.TestCase):
         self.assertEqual([j["title"] for j in filter_family_jobs(jobs, 4)], ["Peón agrícola"])
         self.assertEqual([j["title"] for j in filter_family_jobs(jobs, 6, "Huelva")], ["Limpiador de oficinas"])
         self.assertEqual(filter_family_jobs(jobs, 99), [])
+    def test_family_province_keyboard_preserves_selected_family(self):
+        keyboard = family_provinces_keyboard(4)
+        callbacks = [button["callback_data"] for row in keyboard["inline_keyboard"] for button in row]
+        self.assertIn("familia_prov_4_22", callbacks)
+        self.assertIn("familia_4", callbacks)
+        self.assertEqual(family_provinces_keyboard(99), profession_keyboard())
+
     def test_arabic_job_intent_is_classified(self):
         self.assertEqual(classify_message("أبحث عن وظيفة في هويلفا"), "servicio_trabajo")
 
