@@ -1,0 +1,122 @@
+import json
+import re
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+FEEDS = {
+    "Agricultura y alimentación": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Agricultura_Jardineria_Alimentacion.xml",
+    "Almacenes y logística": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Almacenes_Reponedores.xml",
+    "Hostelería y turismo": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Hosteleria_Turismo.xml",
+    "Limpieza y cuidados": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Limpieza_CuidadoDePersonas.xml",
+    "Metal y mecánica": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Metal_Mecanica.xml",
+    "Conductores y transporte": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Conductores_Transporte.xml",
+    "Construcción y reformas": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml",
+}
+PROVINCES = {
+    "Huelva": ["huelva", "moguer", "lepe", "ayamonte", "isla cristina", "alosno", "cartaya", "palos de la frontera", "trigueros", "bollullos par del condado", "rociana", "la palma del condado", "san juan del puerto", "punta umbria", "punta umbría", "aracena", "valverde del camino", "nerva", "cortegana"],
+    "Sevilla": ["sevilla", "dos hermanas", "alcala de guadaira", "utrera", "carmona", "ecija", "mairena"],
+    "Cádiz": ["cadiz", "cádiz", "jerez", "algeciras", "san fernando", "chiclana", "el puerto de santa maria", "rota", "arcos"],
+    "Córdoba": ["cordoba", "córdoba", "lucena", "puente genil", "montilla"],
+    "Málaga": ["malaga", "málaga", "marbella", "fuengirola", "antequera", "estepona", "torremolinos", "ronda"],
+    "Granada": ["granada", "motril", "almunecar", "baza", "guadix"],
+    "Almería": ["almeria", "almería", "el ejido", "roquetas", "nijar", "vera", "adraa"],
+    "Jaén": ["jaen", "jaén", "ubeda", "baeza", "andujar", "linhares"],
+}
+MAX_AGE_DAYS = 45
+OUT = Path("jobs_cache.json")
+
+def text(node, names):
+    for name in names:
+        found = node.find(".//" + name)
+        if found is not None and found.text:
+            return re.sub(r"\\s+", " ", found.text).strip()
+    return ""
+
+def parse_date(value):
+    if not value:
+        return None
+    value = value.strip()
+    try:
+        dt = parsedate_to_datetime(value)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        pass
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+def main():
+    now = datetime.now(timezone.utc)
+    jobs, seen, errors = [], set(), []
+    for sector, url in FEEDS.items():
+        try:
+            req = Request(url, headers={"User-Agent": "TuOportunidadEspana/1.0"})
+            with urlopen(req, timeout=25) as response:
+                root = ET.fromstring(response.read())
+            items = root.findall(".//item") or root.findall(".//{*}entry")
+            for item in items:
+                title = text(item, ["title", "{*}title"])
+                desc = text(item, ["description", "{*}summary", "{*}content"])
+                link = text(item, ["link", "{*}link"])
+                if not link:
+                    node = item.find("{*}link")
+                    if node is not None:
+                        link = node.attrib.get("href", "")
+                if not title or not link:
+                    continue
+                key = re.sub(r"[^a-z0-9]", "", (title + link).lower())
+                if key in seen:
+                    continue
+                seen.add(key)
+                pub_raw = text(item, ["pubDate", "{*}published", "{*}updated", "{*}date"])
+                published = parse_date(pub_raw)
+                if published and published < now - timedelta(days=MAX_AGE_DAYS):
+                    continue
+                # Respect an explicit application deadline when the source provides one.
+                expiry_raw = text(item, [
+                    "expirationDate", "expiryDate", "deadline", "applicationDeadline",
+                    "fechaFin", "fecha_fin", "fechaFinInscripcion", "finInscripcion",
+                    "{*}expirationDate", "{*}deadline"
+                ])
+                expiry = parse_date(expiry_raw)
+                if expiry and expiry.date() < now.date():
+                    continue
+                searchable = (title + " " + desc).lower()
+                province_hits = []
+                for province, terms in PROVINCES.items():
+                    if any(term in searchable for term in terms):
+                        province_hits.append(province)
+                jobs.append({
+                    "title": title[:240],
+                    "description": desc[:900],
+                    "url": link,
+                    "sector": sector,
+                    "published": published.isoformat() if published else "",
+                    "deadline": expiry.isoformat() if expiry else "",
+                    "province_hits": province_hits,
+                    "checked_at": now.isoformat(),
+                    "availability": "source_listed_deadline_not_expired" if expiry else "source_listed_deadline_not_provided",
+                    "source": "Portal Único de Empleo / Sistema Nacional de Empleo"
+                })
+        except Exception as exc:
+            errors.append({"sector": sector, "error": type(exc).__name__})
+    payload = {
+        "updated_at": now.isoformat(),
+        "max_age_days": MAX_AGE_DAYS,
+        "jobs": sorted(jobs, key=lambda x: x.get("published") or "", reverse=True),
+        "source_errors": errors
+    }
+    OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Saved {len(jobs)} recent listings; source errors: {len(errors)}")
+
+if __name__ == "__main__":
+    main()
