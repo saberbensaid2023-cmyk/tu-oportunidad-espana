@@ -37,6 +37,8 @@ FEEDS = {
     "Ofertas para personas con discapacidad": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Ofertas_Discapacitados.xml",
 }
 EURES_REGIONS = {
+    # Country-level EURES search complements the 19 regional searches and can catch nationwide / broadly located Spanish vacancies.
+    "es": "España (búsqueda nacional)",
     "es11": "Galicia", "es12": "Asturias", "es13": "Cantabria",
     "es21": "País Vasco", "es22": "Navarra", "es23": "La Rioja",
     "es24": "Aragón", "es30": "Madrid", "es41": "Castilla y León",
