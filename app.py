@@ -269,7 +269,8 @@ def classify_message(text):
     return None
 
 def specialist_reply(incoming):
-    """Deterministic practical tools; no external AI or paid API required."""\n    # Keep core assistance available without paid model/API dependencies.
+    """Deterministic practical tools; no external AI or paid API required."""
+    # Keep core assistance available without paid model/API dependencies.
     value = (incoming or "").strip()
     low = value.lower()
 
