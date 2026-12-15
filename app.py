@@ -129,18 +129,84 @@ AYUDA_DETAILS = {
 }
 
 def keyboard():
-    labels = [("ayudas", "💶 Ayudas y subvenciones"), ("noticias", "📰 Noticias de España"),
-              ("empleo", "💼 Ofertas de empleo"), ("residencia", "🪪 Extranjería y residencia"),
-              ("estudios", "🎓 Formación y estudios"), ("consejo", "💡 Consejo del día"),
-              ("guias", "🧭 Guías prácticas")]
-    rows = [[{"text": label, "callback_data": key}] for key, label in labels]
-    rows.append([{"text": "📢 Compartir el bot", "url": "https://t.me/share/url?url=https%3A%2F%2Ft.me%2FTuOportunidadES_bot&text=Informaci%C3%B3n%20%C3%BAtil%20sobre%20empleo%2C%20ayudas%2C%20extranjer%C3%ADa%20y%20formaci%C3%B3n%20en%20Espa%C3%B1a."}])
+    # A compact home screen: users may tap a service or simply write what they need.
+    rows = [
+        [{"text": "💼 Trabajo", "callback_data": "servicio_trabajo"},
+         {"text": "🏠 Vivienda", "callback_data": "servicio_vivienda"}],
+        [{"text": "🪪 Papeles", "callback_data": "servicio_papeles"},
+         {"text": "💶 Ayudas y dinero", "callback_data": "servicio_dinero"}],
+        [{"text": "🎓 Formación", "callback_data": "servicio_formacion"},
+         {"text": "🧰 Herramientas", "callback_data": "servicio_herramientas"}],
+        [{"text": "💡 Consejo", "callback_data": "consejo"},
+         {"text": "🧭 Guías", "callback_data": "guias"}],
+        [{"text": "📢 Compartir", "url": "https://t.me/share/url?url=https%3A%2F%2Ft.me%2FTuOportunidadES_bot&text=Un%20asistente%20pr%C3%A1ctico%20para%20vivir%20y%20trabajar%20en%20Espa%C3%B1a."}]
+    ]
     return {"inline_keyboard": rows}
+
+def welcome_text():
+    return ("🇪🇸 Tu Oportunidad España\n"
+            "Un asistente práctico para vivir y trabajar en España.\n\n"
+            "Escribe directamente lo que necesitas, sin tener que buscar botones. "
+            "Ejemplos: «busco trabajo en Huelva», «necesito habitación», "
+            "«quiero renovar mi residencia» o «no entiendo esta carta».\n\n"
+            "Te orientamos paso a paso. No envíes contraseñas ni datos bancarios.")
 
 def jobs_keyboard():
     rows = [[{"text": label, "callback_data": key}] for key, (label, _) in JOB_FEEDS.items()]
     rows.append([{"text": "⬅️ Volver al menú", "callback_data": "menu"}])
     return {"inline_keyboard": rows}
+
+
+SERVICE_TEXTS = {
+    "servicio_trabajo": ("💼 ENCONTRAR TRABAJO",
+        "Vamos a enfocar la búsqueda para que no pierdas tiempo. Indica municipio o zona, profesión, experiencia, si tienes coche/carnet y horarios disponibles.\n\n"
+        "Ejemplo: «Busco almacén o agricultura cerca de Huelva, tengo coche y puedo trabajar a turnos».\n"
+        "Comprueba siempre empresa, salario, jornada, tipo de contrato y fecha de publicación. No mostraremos anuncios como actuales si no podemos verificarlos."),
+    "servicio_vivienda": ("🏠 VIVIENDA Y HABITACIÓN",
+        "Antes de pagar una reserva: visita la vivienda o verifica la identidad y autorización de quien alquila; pide contrato y recibo; no envíes dinero ni documentos a desconocidos; pregunta por empadronamiento, suministros, fianza y duración.\n\n"
+        "Escribe municipio, presupuesto y si buscas habitación o piso. Te ayudaremos a preparar la búsqueda y revisar señales de estafa. No somos inmobiliaria ni garantizamos anuncios de terceros."),
+    "servicio_papeles": ("🪪 EXTRANJERÍA Y TRÁMITES",
+        "Dinos qué trámite necesitas: renovación, huellas/TIE, arraigo, modificación a cuenta ajena o propia, reagrupación, nacionalidad o estado del expediente.\n\n"
+        "Los requisitos cambian según la autorización y la situación personal. Te orientaremos con fuentes oficiales y separaremos la información general del asesoramiento jurídico individual."),
+    "servicio_dinero": ("💶 AYUDAS, INGRESOS Y GASTOS",
+        "Podemos ayudarte a comprobar qué requisitos importan: ingresos y patrimonio, unidad de convivencia, cotizaciones, motivo del fin del contrato, residencia, empadronamiento y plazo.\n\n"
+        "Escribe qué buscas: paro, subsidio, IMV, ayuda al alquiler, beca u otra ayuda. No compartas números de cuenta, contraseñas ni documentos completos."),
+    "servicio_formacion": ("🎓 CURSOS Y CERTIFICADOS",
+        "Antes de apuntarte, comprueba si es gratuito, qué acreditación obtienes, si está reconocida oficialmente, requisitos de acceso, horario, prácticas y ubicación.\n\n"
+        "Escribe tu municipio y el oficio que quieres aprender. Priorizaremos formación oficial y convocatorias públicas."),
+    "servicio_herramientas": ("🧰 HERRAMIENTAS PRÁCTICAS",
+        "Este espacio está pensado para resolver tareas: preparar un CV, entender una carta, organizar documentos y hacer cálculos laborales sencillos.\n\n"
+        "Puedes pegar el texto de una carta ocultando antes tus datos personales, o describir qué necesitas calcular.")
+}
+
+def classify_message(text):
+    value = (text or "").lower()
+    groups = [
+        ("vivienda", ["alquiler", "alquilar", "habitación", "habitacion", "piso", "vivienda", "empadron", "كراء", "سكن", "غرفة"]),
+        ("papeles", ["extranjería", "extranjeria", "residencia", "renovar", "renovación", "renovacion", "huellas", "tie", "nie", "arraigo", "nacionalidad", "cita previa", "إقامة", "أوراق"]),
+        ("dinero", ["ayuda", "subsidio", "paro", "imv", "ingreso mínimo", "ingreso minimo", "beca", "مساعدة", "بطالة"]),
+        ("formacion", ["curso", "formación", "formacion", "certificado", "fp", "estudiar", "تكوين", "دراسة"]),
+        ("trabajo", ["trabajo", "empleo", "oferta", "contrato", "nómina", "nomina", "salario", "sueldo", "agricultura", "almacén", "almacen", "limpieza", "busco trabajo", "عمل", "وظيفة"]),
+        ("herramientas", ["currículum", "curriculum", "cv", "carta", "horas trabajadas", "días trabajados", "dias trabajados", "vida laboral", "رسالة"])
+    ]
+    for category, words in groups:
+        if any(word in value for word in words):
+            return "servicio_" + category
+    return None
+
+def service_reply(incoming):
+    key = classify_message(incoming)
+    if key:
+        title, body = SERVICE_TEXTS[key]
+        return title + "\n\n" + body, {"inline_keyboard": [
+            [{"text": "⬅️ Ver servicios", "callback_data": "menu"}]
+        ]}
+    return ("Te leo. Cuéntame con tus propias palabras qué necesitas resolver en España.\n\n"
+            "Ejemplos: «busco trabajo en Sevilla», «necesito habitación en Cádiz», "
+            "«tengo que renovar mi TIE», «quiero saber si puedo pedir el paro» o "
+            "«no entiendo una carta».\n\n"
+            "No envíes contraseñas, números de cuenta ni documentos con datos personales.",
+            {"inline_keyboard": [[{"text": "Ver servicios", "callback_data": "menu"}]]})
 
 def clean_text(value):
     value = re.sub(r"<[^>]+>", " ", value or "")
@@ -204,11 +270,21 @@ def telegram_webhook():
     update = request.get_json(silent=True) or {}
     try:
         message = update.get("message") or update.get("edited_message")
-        if message and message.get("text", "").split(" ", 1)[0] in ("/start", "/help"):
+        if message and message.get("text"):
+            incoming = message.get("text", "").strip()
+            command = incoming.split(" ", 1)[0].lower()
             chat_id = message["chat"]["id"]
-            tg("sendMessage", {"chat_id": chat_id,
-                "text": "🇪🇸 ¡Bienvenido/a a Tu Oportunidad España!\n\nElige una sección:",
-                "reply_markup": keyboard()})
+            if command in ("/start", "/help", "/menu"):
+                tg("sendMessage", {"chat_id": chat_id,
+                    "text": welcome_text(),
+                    "reply_markup": keyboard(),
+                    "disable_web_page_preview": True})
+            else:
+                reply_text, reply_markup = service_reply(incoming)
+                tg("sendMessage", {"chat_id": chat_id,
+                    "text": reply_text,
+                    "reply_markup": reply_markup,
+                    "disable_web_page_preview": True})
         callback = update.get("callback_query")
         if callback:
             tg("answerCallbackQuery", {"callback_query_id": callback["id"]})
@@ -217,7 +293,7 @@ def telegram_webhook():
             chat_id = msg.get("chat", {}).get("id")
             message_id = msg.get("message_id")
             if data == "menu":
-                text = "🇪🇸 Tu Oportunidad España\n\nElige una sección:"
+                text = welcome_text()
                 markup = keyboard()
             elif data == "ayudas":
                 text = "💶 Ayudas y subvenciones\n\n¿Qué necesitas consultar? Elige una opción para ver quién puede solicitarla, los requisitos básicos y dónde comprobar tu caso."
@@ -246,6 +322,12 @@ def telegram_webhook():
                 markup = {"inline_keyboard": links + [
                     [{"text": "⬅️ Volver a ayudas", "callback_data": "ayudas"}],
                     [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                ]}
+            elif data in SERVICE_TEXTS:
+                title, body = SERVICE_TEXTS[data]
+                text = title + "\n\n" + body
+                markup = {"inline_keyboard": [
+                    [{"text": "⬅️ Volver a servicios", "callback_data": "menu"}]
                 ]}
             elif data == "empleo":
                 text = SECTIONS["empleo"][0] + "\n\n" + SECTIONS["empleo"][1]
