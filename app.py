@@ -454,7 +454,7 @@ def telegram_webhook():
                         text = fetch_province_jobs(province)
                     except Exception:
                         log.exception("Could not read daily employment cache for province: %s", province)
-                        text = (f"📍 OFERTAS DE TRABAJO — {province}\\n\\n"
+                        text = (f"📍 OFERTAS DE TRABAJO — {province}\n\n"
                                 "El recopilador diario todavía no ha publicado su primera actualización o no está disponible. "
                                 "Esto no significa que no existan ofertas. Consulta los buscadores oficiales:")
                     markup = {"inline_keyboard": [
