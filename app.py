@@ -2,6 +2,7 @@ import os
 import logging
 import re
 import html
+import unicodedata
 import json
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
@@ -158,6 +159,13 @@ FAMILY_SEARCH_TERMS = {
     8: ["auxiliar enfermeria", "auxiliar de enfermería", "celador", "sociosanitario", "monitor", "educador infantil", "profesor", "formador", "docente"]
 }
 
+def normalize_search_text(value):
+    return "".join(
+        char for char in unicodedata.normalize("NFKD", str(value or ""))
+        if not unicodedata.combining(char)
+    ).casefold()
+
+
 def filter_family_jobs(jobs, family_index, province=None):
     """Filter cached vacancies by profession family and optionally by province."""
     terms = FAMILY_SEARCH_TERMS.get(family_index)
@@ -167,7 +175,7 @@ def filter_family_jobs(jobs, family_index, province=None):
     for job in jobs:
         if province and province not in job.get("province_hits", []):
             continue
-        searchable = " ".join((job.get("title", ""), job.get("description", ""), job.get("sector", ""))).lower()
+        searchable = normalize_search_text(" ".join((job.get("title", ""), job.get("description", ""), job.get("sector", "")))
         if any(term in searchable for term in terms):
             selected.append(job)
     selected.sort(key=lambda item: item.get("published") or "", reverse=True)
@@ -623,7 +631,7 @@ def fetch_text_jobs(incoming):
         if arabic in value:
             terms.extend(equivalents)
     if terms:
-        matched = [j for j in jobs if any(t in (j.get("title", "") + " " + j.get("description", "") + " " + j.get("sector", "")).lower() for t in terms)]
+        matched = [j for j in jobs if any(normalize_search_text(t) in normalize_search_text(j.get("title", "") + " " + j.get("description", "") + " " + j.get("sector", "")) for t in terms)]
         jobs = matched
     jobs.sort(key=lambda x: x.get("published") or "", reverse=True)
     heading = "🔎 RESULTADOS DE EMPLEO" + (" — " + province if province else "")
