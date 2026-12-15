@@ -7,7 +7,7 @@ os.environ.setdefault("TELEGRAM_WEBHOOK_SECRET", "")
 
 import app as app_module
 
-from app import classify_message, specialist_reply, filter_family_jobs, family_provinces_keyboard, profession_keyboard
+from app import classify_message, specialist_reply, filter_family_jobs, family_provinces_keyboard, profession_keyboard, fetch_text_jobs
 
 
 class AssistantToolTests(unittest.TestCase):
@@ -79,6 +79,20 @@ class AssistantToolTests(unittest.TestCase):
         with patch.object(app_module, "tg", side_effect=RuntimeError("test failure")):
             response = app_module.app.test_client().post("/telegram", json=update)
         self.assertEqual(response.status_code, 500)
+
+    def test_arabic_job_search_filters_huelva_and_agriculture(self):
+        cache = {"updated_at": "2026-12-15T10:00:00+00:00", "successful_sources": 19,
+                 "source_count": 44, "jobs": [
+            {"title": "Peón agrícola", "description": "Recolección de fresas", "province_hits": ["Huelva"], "published": "2026-12-14"},
+            {"title": "Limpiador de oficinas", "description": "Limpieza", "province_hits": ["Huelva"], "published": "2026-12-13"},
+            {"title": "Peón agrícola", "description": "Campaña de fruta", "province_hits": ["Sevilla"], "published": "2026-12-12"}
+        ]}
+        with patch.object(app_module, "load_job_cache", return_value=cache):
+            result = fetch_text_jobs("أبحث عن عمل زراعي في هويلفا")
+        self.assertIn("Huelva", result)
+        self.assertIn("Peón agrícola", result)
+        self.assertNotIn("Limpiador de oficinas", result)
+        self.assertNotIn("Sevilla", result)
 
     def test_arabic_job_intent_is_classified(self):
         self.assertEqual(classify_message("أبحث عن وظيفة في هويلفا"), "servicio_trabajo")
