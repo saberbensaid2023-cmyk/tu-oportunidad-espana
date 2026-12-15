@@ -23,6 +23,9 @@ class AssistantToolTests(unittest.TestCase):
             {"title": "Limpiador de oficinas", "description": "Limpieza", "province_hits": ["Huelva"], "published": "2026-12-09"},
             {"title": "Comercial / Agente comercial", "description": "Captación de clientes en Campo Real", "province_hits": ["Madrid"], "published": "2026-12-08"},
             {"title": "Delineante BIM", "description": "Planos en el campo de obra civil", "province_hits": ["Madrid"], "published": "2026-12-07"},
+            {"title": "Auxiliares de enfermería", "description": "Ayuda con la alimentación de residentes", "province_hits": ["Huelva"], "published": "2026-12-06"},
+            {"title": "Técnicos administrativos", "description": "Gestión de entrada y salida de fruta", "province_hits": ["Huelva"], "published": "2026-12-05"},
+            {"title": "Peones de la industria de la alimentación", "description": "Envasado y producción alimentaria", "province_hits": ["Huelva"], "published": "2026-12-04"},
         ]
         self.assertEqual([j["title"] for j in filter_family_jobs(jobs, 4)], ["Peón agrícola"])
         self.assertEqual([j["title"] for j in filter_family_jobs(jobs, 6, "Huelva")], ["Limpiador de oficinas"])
