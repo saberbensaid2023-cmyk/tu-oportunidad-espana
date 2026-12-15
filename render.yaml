@@ -1,0 +1,10 @@
+services:
+  - type: worker
+    name: tu-oportunidad-espana-bot
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    envVars:
+      - key: TELEGRAM_INFO_BOT_TOKEN
+        sync: false
