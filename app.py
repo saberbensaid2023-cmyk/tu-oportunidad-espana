@@ -317,7 +317,7 @@ def feed_date(value):
             return None
 
 def load_job_cache():
-    cache_url = "https://raw.githubusercontent.com/saberbensaid2023-cmyk/tu-oportunidad-espana/main/jobs_cache.json"
+    cache_url = "https://raw.githubusercontent.com/saberbensaid2023-cmyk/tu-oportunidad-espana/jobs-cache/jobs_cache.json"
     response = requests.get(cache_url, timeout=12, headers={"User-Agent": "TuOportunidadEspana/1.0"})
     response.raise_for_status()
     payload = response.json()
