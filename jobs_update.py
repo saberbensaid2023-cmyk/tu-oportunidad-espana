@@ -120,7 +120,7 @@ def fetch_eures_region(code, region_name):
     for page in range(1, 11):
         body = {
             'resultsPerPage': 50, 'page': page, 'sortSearch': 'MOST_RECENT',
-            'keywords': [], 'specificSearchCode': 'EVERYWHERE', 'publicationPeriod': 'LAST_MONTH',
+            'keywords': [], 'specificSearchCode': 'EVERYWHERE', 'publicationPeriod': None,
             'occupationUris': [], 'skillUris': [], 'requiredExperienceCodes': [],
             'positionScheduleCodes': [], 'sectorCodes': [], 'educationAndQualificationLevelCodes': [],
             'positionOfferingCodes': [], 'locationCodes': [code], 'euresFlagCodes': [],
