@@ -295,6 +295,23 @@ def clean_text(value):
     value = html.unescape(value)
     return re.sub(r"\s+", " ", value).strip()
 
+def feed_date(value):
+    if not value:
+        return None
+    try:
+        parsed = parsedate_to_datetime(value)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+    except Exception:
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return parsed.astimezone(timezone.utc)
+        except Exception:
+            return None
+
 def load_job_cache():
     cache_url = "https://raw.githubusercontent.com/saberbensaid2023-cmyk/tu-oportunidad-espana/main/jobs_cache.json"
     response = requests.get(cache_url, timeout=12, headers={"User-Agent": "TuOportunidadEspana/1.0"})
