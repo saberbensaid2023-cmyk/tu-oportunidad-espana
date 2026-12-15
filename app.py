@@ -77,56 +77,71 @@ GUIDES = {
 
 JOB_FEEDS = {
     "job_agri": ("🌱 Agricultura y alimentación", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Agricultura_Jardineria_Alimentacion.xml"),
-    "job_warehouse": ("📦 Almacenes y reponedores", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Almacenes_Reponedores.xml"),
+    "job_warehouse": ("📦 Almacenes y logística", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Almacenes_Reponedores.xml"),
     "job_hotel": ("🏨 Hostelería y turismo", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Hosteleria_Turismo.xml"),
     "job_clean": ("🧹 Limpieza y cuidados", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Limpieza_CuidadoDePersonas.xml"),
     "job_metal": ("🔧 Metal y mecánica", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Metal_Mecanica.xml"),
     "job_drivers": ("🚚 Conductores y transporte", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Conductores_Transporte.xml"),
-    "job_build": ("🏗️ Construcción", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml"),
+    "job_build": ("🏗️ Construcción y reformas", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml"),
 }
 
-AYUDA_DETAILS = {
-    "ayuda_imv": (
-        "🏠 Ingreso Mínimo Vital (IMV)",
-        "¿Quién puede tener derecho?\n"
-        "• Tener residencia legal y efectiva en España durante, al menos, el año anterior (hay excepciones).\n"
-        "• Tener ingresos y patrimonio por debajo de los límites aplicables. Se valoran también los ingresos de la unidad de convivencia.\n"
-        "• Si solicitas como unidad de convivencia, normalmente debe llevar constituida al menos 6 meses.\n"
-        "• Si vives solo, la regla general es tener 23 años o más, con excepciones.\n\n"
-        "¿Cuánto se cobra? En 2026, la renta garantizada de referencia para una persona sola es 733,60 €/mes. No significa que todo el mundo cobre esa cantidad: normalmente se calcula la diferencia entre esa renta garantizada y los ingresos computables.\n\n"
-        "Prepara: NIE/TIE o documento identificativo, padrón, datos de las personas que conviven contigo, justificantes de ingresos y patrimonio y cuenta bancaria. La Seguridad Social puede pedir documentos adicionales.\n\n"
-        "Comprueba tu caso y calcula la posible cuantía en el simulador oficial antes de solicitar."
-    ),
-    "ayuda_sepe": (
-        "💼 Paro y subsidios del SEPE",
-        "Puedes tener derecho a una prestación o subsidio según cómo terminó tu trabajo, cuánto has cotizado y tus ingresos.\n\n"
-        "Antes de solicitar, comprueba:\n"
-        "• Si has cotizado lo suficiente para la prestación contributiva.\n"
-        "• Si has agotado el paro o estás en alguno de los supuestos que permiten un subsidio.\n"
-        "• Si cumples el requisito de rentas o, cuando corresponda, responsabilidades familiares.\n"
-        "• Los plazos de inscripción como demandante de empleo y de solicitud.\n\n"
-        "Ten a mano DNI/NIE, vida laboral, datos bancarios y documentación familiar si procede. No todas las bajas o finales de contrato dan derecho automáticamente a cobrar."
-    ),
-    "ayuda_becas": (
-        "🎓 Becas y ayudas al estudio",
-        "Para saber si puedes pedir una beca, revisa:\n"
-        "• Qué estudios vas a realizar y si están incluidos en la convocatoria.\n"
-        "• Los requisitos académicos y de matrícula.\n"
-        "• Los ingresos y el patrimonio de la unidad familiar del año que indique la convocatoria.\n"
-        "• El plazo exacto y los documentos que exige.\n\n"
-        "Prepara identificación, datos académicos, información familiar y económica. Cada convocatoria tiene sus propias condiciones; no basta con tener pocos ingresos."
-    ),
-    "ayuda_general": (
-        "📋 Otras ayudas públicas",
-        "Las ayudas pueden ser estatales, autonómicas o municipales. Para encontrar una adecuada, comprueba:\n"
-        "• Dónde resides y qué administración convoca la ayuda.\n"
-        "• Edad, situación laboral y familiar exigidas.\n"
-        "• Ingresos, patrimonio y posibles límites de renta.\n"
-        "• Fecha de apertura y cierre de solicitudes.\n"
-        "• Si exige empadronamiento, residencia legal u otros documentos.\n\n"
-        "No pagues a intermediarios por una solicitud que puedes presentar ante la administración. La concesión depende de cumplir todos los requisitos y de la convocatoria."
-    )
-}
+JOB_FAMILIES = [
+    ("🏗️ Construcción y obras", [
+        "Albañil", "Peón de obra", "Encofrador", "Ferrallista", "Yesero / Pladurista",
+        "Pintor", "Alicatador / Solador", "Fontanero", "Impermeabilización",
+        "Operador de maquinaria", "Jefe de obra", "Encargado de obra"
+    ]),
+    ("⚡ Electricidad y energía", [
+        "Electricista de obra", "Electricista industrial", "Instalador de placas solares",
+        "Técnico de mantenimiento eléctrico", "Instalador de telecomunicaciones",
+        "Técnico de climatización y aire acondicionado", "Frigorista", "Reparación de averías"
+    ]),
+    ("⚙️ Mecánica e industria", [
+        "Mecánico de coches", "Electromecánico", "Mecánico industrial",
+        "Mantenimiento de maquinaria", "Soldador", "Tornero / Fresador CNC",
+        "Operario de producción", "Montador industrial", "Técnico hidráulico / neumático"
+    ]),
+    ("🚛 Transporte y logística", [
+        "Conductor B", "Conductor C / C+E", "Repartidor", "Carretillero",
+        "Mozo de almacén", "Preparador de pedidos", "Operador logístico"
+    ]),
+    ("🌱 Campo y alimentación", [
+        "Peón agrícola", "Recolector", "Tractorista", "Encargado agrícola",
+        "Manipulador de alimentos", "Operario de fábrica alimentaria", "Jardinero"
+    ]),
+    ("🏨 Hostelería y comercio", [
+        "Camarero", "Cocinero", "Ayudante de cocina", "Recepcionista",
+        "Dependiente", "Cajero", "Atención al cliente"
+    ]),
+    ("🧹 Limpieza, cuidados y servicios", [
+        "Limpiador", "Cristalero", "Conserje", "Cuidador de personas",
+        "Auxiliar de ayuda a domicilio", "Lavandería"
+    ]),
+    ("💻 Administración y tecnología", [
+        "Administrativo", "Contable", "Comercial", "Informático",
+        "Soporte técnico", "Diseñador", "Técnico de redes"
+    ]),
+    ("🩺 Sanidad y educación", [
+        "Auxiliar de enfermería", "Celador", "Personal sociosanitario",
+        "Monitor", "Educador infantil", "Profesor / Formador"
+    ]),
+]
+
+def jobs_keyboard():
+    rows = [
+        [{"text": "🏗️ Construcción y obras", "callback_data": "familia_0"}],
+        [{"text": "⚡ Electricidad y energía", "callback_data": "familia_1"}],
+        [{"text": "⚙️ Mecánica e industria", "callback_data": "familia_2"}],
+        [{"text": "🚛 Transporte y logística", "callback_data": "familia_3"}],
+        [{"text": "🌱 Campo y alimentación", "callback_data": "familia_4"}],
+        [{"text": "🏨 Hostelería y comercio", "callback_data": "familia_5"}],
+        [{"text": "🧹 Limpieza y cuidados", "callback_data": "familia_6"}],
+        [{"text": "💻 Administración y tecnología", "callback_data": "familia_7"}],
+        [{"text": "🩺 Sanidad y educación", "callback_data": "familia_8"}],
+        [{"text": "🔎 Ver ofertas por sector", "callback_data": "empleo_feeds"}],
+        [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+    ]
+    return {"inline_keyboard": rows}
 
 def keyboard():
     # A compact home screen: users may tap a service or simply write what they need.
@@ -330,8 +345,31 @@ def telegram_webhook():
                     [{"text": "⬅️ Volver a servicios", "callback_data": "menu"}]
                 ]}
             elif data == "empleo":
-                text = SECTIONS["empleo"][0] + "\n\n" + SECTIONS["empleo"][1]
+                text = ("💼 TRABAJO EN ESPAÑA\n\n"
+                        "Elige una profesión o familia profesional. Hay oficios de obra, electricidad, mecánica, industria, transporte, hostelería, campo y servicios.\n\n"
+                        "Puedes escribir también el nombre exacto de tu oficio y tu ciudad.")
                 markup = jobs_keyboard()
+            elif data == "empleo_feeds":
+                text = "🔎 Ofertas publicadas por sector\n\nSelecciona un sector para consultar el feed disponible. Si no carga, te ofreceremos la fuente oficial alternativa."
+                markup = {"inline_keyboard": [[{"text": label, "callback_data": key}] for key, (label, _) in JOB_FEEDS.items()] + [
+                    [{"text": "⬅️ Volver a profesiones", "callback_data": "empleo"}],
+                    [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                ]}
+            elif data.startswith("familia_"):
+                try:
+                    idx = int(data.split("_", 1)[1])
+                    family, occupations = JOB_FAMILIES[idx]
+                    text = family + "\n\n" + "\n".join("• " + occupation for occupation in occupations)
+                    text += "\n\nEscribe el oficio que buscas y el municipio o provincia. Ejemplo: «electricista industrial en Huelva».\n"
+                    text += "Te mostraremos ofertas verificables cuando la fuente esté disponible; esta lista sirve para explorar profesiones, no afirma que todas tengan vacantes ahora."
+                    markup = {"inline_keyboard": [
+                        [{"text": "🔎 Consultar ofertas por sector", "callback_data": "empleo_feeds"}],
+                        [{"text": "⬅️ Volver a profesiones", "callback_data": "empleo"}],
+                        [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                    ]}
+                except (ValueError, IndexError):
+                    text = "No he encontrado esa familia profesional."
+                    markup = jobs_keyboard()
             elif data == "consejo":
                 title, tip = DAILY_TIPS[(date.today().timetuple().tm_yday - 1) % len(DAILY_TIPS)]
                 text = "💡 Consejo del día\n\n" + title + "\n\n" + tip + "\n\nVuelve mañana para leer otro consejo."
