@@ -1,7 +1,9 @@
 import unittest
 from datetime import datetime, timezone
+from io import BytesIO
+from unittest.mock import patch
 
-from jobs_update import build_cache_payload
+from jobs_update import build_cache_payload, fetch_one
 
 
 class EmploymentCacheTests(unittest.TestCase):
@@ -26,6 +28,15 @@ class EmploymentCacheTests(unittest.TestCase):
         payload = build_cache_payload([], errors, self.now, self.previous, source_count=1)
         self.assertEqual(payload["jobs"], self.previous["jobs"])
         self.assertEqual(payload["successful_sources"], 0)
+
+    def test_rss_source_retries_after_temporary_timeout(self):
+        xml = b"""<rss><channel><item><title>Peon agricola en Huelva</title><description>Recoleccion de fresas</description><link>https://empleo.example/oferta/1</link></item></channel></rss>"""
+        with patch("jobs_update.urlopen", side_effect=[TimeoutError("temporary timeout"), BytesIO(xml)]) as request, patch("jobs_update.time.sleep"):
+            jobs = fetch_one(("Agricultura y alimentación", "https://example.test/feed.xml"))
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(len(jobs), 1)
+        self.assertIn("Huelva", jobs[0]["province_hits"])
+        self.assertEqual(jobs[0]["title"], "Peon agricola en Huelva")
 
     def test_nonempty_refresh_replaces_cache(self):
         fresh = [{"title": "Electricista", "published": "2026-12-15"}]
