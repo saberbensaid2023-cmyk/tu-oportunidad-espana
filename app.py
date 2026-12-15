@@ -640,10 +640,12 @@ def fetch_text_jobs(incoming):
         jobs = [job for job in jobs if province in job.get("province_hits", [])]
     ignored = {"busco", "buscar", "trabajo", "empleo", "oferta", "ofertas", "quiero", "necesito", "para", "cerca", "the", "job"}
     terms = [t for t in re.findall(r"[a-záéíóúüñ]{4,}", value) if t not in ignored and t not in {p.lower() for p in PROVINCIAS}]
+    agriculture_requested = any(term in value for term in (
+        "زراعة", "فلاحة", "زراعي", "فلاحي", "عامل فلاحي", "جني الفراولة",
+        "جمع الفراولة", "recoleccion", "recolección", "agricultura", "agricola",
+        "agrícola", "peon agricola", "peón agrícola", "tractorista", "recolector"
+    ))
     arabic_job_terms = {
-        "زراعة": ("agricultura", "agricola", "campo", "peon agricola", "recolector"),
-        "فلاحة": ("agricultura", "agricola", "campo", "peon agricola", "recolector"),
-        "زراعي": ("agricultura", "agricola", "campo", "peon agricola"),
         "تنظيف": ("limpieza", "limpiador", "personal de limpieza"),
         "كهرباء": ("electricista", "electricidad", "mantenimiento electrico"),
         "ميكانيكي": ("mecanico", "electromecanico", "mecanica"),
@@ -657,7 +659,9 @@ def fetch_text_jobs(incoming):
     for arabic, equivalents in arabic_job_terms.items():
         if arabic in value:
             terms.extend(equivalents)
-    if terms:
+    if agriculture_requested:
+        jobs = filter_family_jobs(jobs, 4, province)
+    elif terms:
         matched = [j for j in jobs if any(normalize_search_text(t) in normalize_search_text(j.get("title", "") + " " + j.get("description", "") + " " + j.get("sector", "")) for t in terms)]
         jobs = matched
     jobs.sort(key=lambda x: x.get("published") or "", reverse=True)
