@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.request import Request, urlopen
 
 FEEDS = {
@@ -82,6 +83,10 @@ PROVINCES = {
     "Valladolid": ["valladolid"],
     "Zamora": ["zamora"],
     "Zaragoza": ["zaragoza"],
+    "Ceuta": ["ceuta"],
+    "Melilla": ["melilla"],
+    "Illes Balears": ["illes balears", "islas baleares", "palma", "manacor", "ibiza", "eivissa", "menorca"],
+    "Murcia": ["murcia", "cartagena", "lorca", "molina de segura"],
 }
 MAX_AGE_DAYS = 30
 OUT = Path("jobs_cache.json")
@@ -112,69 +117,70 @@ def parse_date(value):
     except Exception:
         return None
 
+def fetch_one(source):
+    sector, url = source
+    now = datetime.now(timezone.utc)
+    req = Request(url, headers={"User-Agent": "TuOportunidadEspana/1.0"})
+    with urlopen(req, timeout=8) as response:
+        root = ET.fromstring(response.read())
+    items = root.findall(".//item") or root.findall(".//{*}entry")
+    result = []
+    for item in items:
+        title = text(item, ["title", "{*}title"])
+        desc = text(item, ["description", "{*}summary", "{*}content"])
+        link = text(item, ["link", "{*}link"])
+        if not link:
+            node = item.find("{*}link")
+            if node is not None:
+                link = node.attrib.get("href", "")
+        if not title or not link:
+            continue
+        pub_raw = text(item, ["pubDate", "{*}published", "{*}updated", "{*}date", "{*}publicationDate"])
+        published = parse_date(pub_raw)
+        if published and published < now - timedelta(days=MAX_AGE_DAYS):
+            continue
+        expiry_raw = text(item, ["expirationDate", "expiryDate", "deadline", "applicationDeadline", "fechaFin", "fecha_fin", "fechaFinInscripcion", "finInscripcion", "{*}expirationDate", "{*}deadline"])
+        expiry = parse_date(expiry_raw)
+        if expiry and expiry.date() < now.date():
+            continue
+        searchable = " " + re.sub(r"[^a-z0-9áéíóúüñ]+", " ", (title + " " + desc).lower()) + " "
+        province_hits = []
+        for province, terms in PROVINCES.items():
+            if any((" " + re.sub(r"[^a-z0-9áéíóúüñ]+", " ", term.lower()).strip() + " ") in searchable for term in terms):
+                province_hits.append(province)
+        result.append({
+            "title": title[:240], "description": desc[:900], "url": link,
+            "sector": sector, "published": published.isoformat() if published else "",
+            "deadline": expiry.isoformat() if expiry else "", "province_hits": province_hits,
+            "checked_at": now.isoformat(),
+            "availability": "deadline_not_expired" if expiry else "source_listed_not_confirmed",
+            "source": "Portal Único de Empleo / Sistema Nacional de Empleo"
+        })
+    return result
+
 def main():
     now = datetime.now(timezone.utc)
-    jobs, seen, errors = [], set(), []
-    for sector, url in FEEDS.items():
-        try:
-            req = Request(url, headers={"User-Agent": "TuOportunidadEspana/1.0"})
-            with urlopen(req, timeout=8) as response:
-                root = ET.fromstring(response.read())
-            items = root.findall(".//item") or root.findall(".//{*}entry")
-            for item in items:
-                title = text(item, ["title", "{*}title"])
-                desc = text(item, ["description", "{*}summary", "{*}content"])
-                link = text(item, ["link", "{*}link"])
-                if not link:
-                    node = item.find("{*}link")
-                    if node is not None:
-                        link = node.attrib.get("href", "")
-                if not title or not link:
-                    continue
-                key = re.sub(r"[^a-z0-9]", "", (title + link).lower())
-                if key in seen:
-                    continue
-                seen.add(key)
-                pub_raw = text(item, ["pubDate", "{*}published", "{*}updated", "{*}date"])
-                published = parse_date(pub_raw)
-                if published and published < now - timedelta(days=MAX_AGE_DAYS):
-                    continue
-                # Respect an explicit application deadline when the source provides one.
-                expiry_raw = text(item, [
-                    "expirationDate", "expiryDate", "deadline", "applicationDeadline",
-                    "fechaFin", "fecha_fin", "fechaFinInscripcion", "finInscripcion",
-                    "{*}expirationDate", "{*}deadline"
-                ])
-                expiry = parse_date(expiry_raw)
-                if expiry and expiry.date() < now.date():
-                    continue
-                searchable = (title + " " + desc).lower()
-                province_hits = []
-                for province, terms in PROVINCES.items():
-                    if any(term in searchable for term in terms):
-                        province_hits.append(province)
-                jobs.append({
-                    "title": title[:240],
-                    "description": desc[:900],
-                    "url": link,
-                    "sector": sector,
-                    "published": published.isoformat() if published else "",
-                    "deadline": expiry.isoformat() if expiry else "",
-                    "province_hits": province_hits,
-                    "checked_at": now.isoformat(),
-                    "availability": "source_listed_deadline_not_expired" if expiry else "source_listed_deadline_not_provided",
-                    "source": "Portal Único de Empleo / Sistema Nacional de Empleo"
-                })
-        except Exception as exc:
-            errors.append({"sector": sector, "error": type(exc).__name__})
+    jobs, errors, seen = [], [], set()
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        futures = {pool.submit(fetch_one, source): source[0] for source in FEEDS.items()}
+        for future in as_completed(futures):
+            sector = futures[future]
+            try:
+                for job in future.result():
+                    key = re.sub(r"[^a-z0-9]", "", (job["title"] + job["url"]).lower())
+                    if key not in seen:
+                        seen.add(key)
+                        jobs.append(job)
+            except Exception as exc:
+                errors.append({"sector": sector, "error": type(exc).__name__})
     payload = {
-        "updated_at": now.isoformat(),
-        "max_age_days": MAX_AGE_DAYS,
+        "updated_at": now.isoformat(), "max_age_days": MAX_AGE_DAYS,
+        "source_count": len(FEEDS), "successful_sources": len(FEEDS) - len(errors),
         "jobs": sorted(jobs, key=lambda x: x.get("published") or "", reverse=True),
         "source_errors": errors
     }
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Saved {len(jobs)} recent listings; source errors: {len(errors)}")
+    print(f"Sources OK: {len(FEEDS)-len(errors)}/{len(FEEDS)}; recent listings: {len(jobs)}; failed sources: {len(errors)}")
 
 if __name__ == "__main__":
     main()
