@@ -81,6 +81,27 @@ class AssistantToolTests(unittest.TestCase):
         buttons = [button for row in edit.args[1]["reply_markup"]["inline_keyboard"] for button in row]
         self.assertIn("familia_provincia_4", [button.get("callback_data") for button in buttons])
 
+    def test_expired_callback_ack_does_not_block_button_action(self):
+        update = {"callback_query": {
+            "id": "expired-callback", "data": "familia_4",
+            "message": {"chat": {"id": 123}, "message_id": 456}
+        }}
+
+        def telegram_call(method, payload):
+            if method == "answerCallbackQuery":
+                raise RuntimeError("query is too old")
+            return {"message_id": 789}
+
+        with patch.object(app_module, "tg", side_effect=telegram_call) as telegram, patch.object(
+            app_module, "fetch_family_jobs", return_value="Resultados de prueba"
+        ):
+            response = app_module.app.test_client().post("/telegram", json=update)
+
+        self.assertEqual(response.status_code, 200)
+        methods = [call.args[0] for call in telegram.call_args_list]
+        self.assertIn("answerCallbackQuery", methods)
+        self.assertIn("editMessageText", methods)
+
     def test_family_province_callback_filters_selected_province(self):
         update = {"callback_query": {
             "id": "callback-2", "data": "familia_prov_4_22",
