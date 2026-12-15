@@ -27,7 +27,10 @@ class AssistantToolTests(unittest.TestCase):
             {"title": "Técnicos administrativos", "description": "Gestión de entrada y salida de fruta", "province_hits": ["Huelva"], "published": "2026-12-05"},
             {"title": "Peones de la industria de la alimentación", "description": "Envasado y producción alimentaria", "province_hits": ["Huelva"], "published": "2026-12-04"},
         ]
-        self.assertEqual([j["title"] for j in filter_family_jobs(jobs, 4)], ["Peón agrícola"])
+        self.assertEqual(
+            [j["title"] for j in filter_family_jobs(jobs, 4)],
+            ["Peón agrícola", "Peones de la industria de la alimentación"]
+        )
         self.assertEqual([j["title"] for j in filter_family_jobs(jobs, 6, "Huelva")], ["Limpiador de oficinas"])
         self.assertEqual(filter_family_jobs(jobs, 99), [])
     def test_family_province_keyboard_preserves_selected_family(self):
