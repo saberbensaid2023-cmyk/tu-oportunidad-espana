@@ -40,6 +40,27 @@ class AssistantToolTests(unittest.TestCase):
         self.assertIn("familia_4", callbacks)
         self.assertEqual(family_provinces_keyboard(99), profession_keyboard())
 
+    def test_employment_status_reports_cache_freshness_and_source_health(self):
+        cache = {
+            "updated_at": "2026-12-15T10:00:00+00:00",
+            "successful_sources": 20,
+            "source_count": 45,
+            "source_errors": [{"sector": "RSS feed"}],
+            "jobs": [{"title": "Peón agrícola"}],
+            "retained_failed_source_jobs": 3,
+        }
+        with patch.object(app_module, "load_job_cache", return_value=cache):
+            result = app_module.employment_status_text()
+        self.assertIn("Anuncios guardados: 1", result)
+        self.assertIn("20/45", result)
+        self.assertIn("Canales temporalmente sin respuesta: 1", result)
+        self.assertIn("Anuncios conservados de canales con fallos: 3", result)
+
+    def test_employment_status_handles_unavailable_cache_safely(self):
+        with patch.object(app_module, "load_job_cache", side_effect=RuntimeError("offline")):
+            result = app_module.employment_status_text()
+        self.assertIn("no significa que no haya empleo", result)
+
     def test_health_endpoint_reports_service_status(self):
         response = app_module.app.test_client().get("/healthz")
         self.assertEqual(response.status_code, 200)
