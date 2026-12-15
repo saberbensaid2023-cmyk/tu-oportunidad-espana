@@ -275,38 +275,38 @@ def specialist_reply(incoming):
 
     # Basic gross-pay calculator: accepts e.g. 'calcula 38 horas a 9,50 euros'.
     if any(w in low for w in ("calcula", "calcular", "cuanto cobro", "cuánto cobro", "horas trabajadas", "احسب", "كم سأقبض")):
-        nums = re.findall(r"(?<![a-z])\\d+(?:[.,]\\d+)?", low)
+        nums = re.findall(r"(?<![a-z])\d+(?:[.,]\d+)?", low)
         if len(nums) >= 2 and any(w in low for w in ("hora", "horas", "€/h", "euros", "euro", "hora", "ساعة", "ساعات")):
             try:
                 hours, rate = (float(x.replace(",", ".")) for x in nums[:2])
                 if 0 < hours <= 400 and 0 < rate <= 500:
                     total = hours * rate
-                    return ("🧮 CÁLCULO ORIENTATIVO DE SALARIO\\n\\n"
-                            f"Horas indicadas: {hours:g}\\nPrecio por hora: {rate:.2f} €\\n"
-                            f"Total bruto estimado: {total:.2f} €\\n\\n"
+                    return ("🧮 CÁLCULO ORIENTATIVO DE SALARIO\n\n"
+                            f"Horas indicadas: {hours:g}\nPrecio por hora: {rate:.2f} €\n"
+                            f"Total bruto estimado: {total:.2f} €\n\n"
                             "Es una multiplicación simple, antes de cotizaciones, IRPF u otros conceptos. "
                             "Si tu salario es diario o mensual, o hay horas extra, festivos o pagas prorrateadas, "
                             "escribe esos datos para calcularlo correctamente.", None)
             except ValueError:
                 pass
-        return ("🧮 CALCULADORA DE TRABAJO\\n\\n"
+        return ("🧮 CALCULADORA DE TRABAJO\n\n"
                 "Escribe las horas y el precio por hora así: «calcula 38 horas a 9,50 euros». "
                 "También puedo ayudarte a revisar días trabajados y nóminas, pero oculta datos personales.", None)
 
     # CV assistant: provide a copyable data template and explain what not to send.
     if any(w in low for w in ("hacer cv", "crear cv", "preparar cv", "mi curriculum", "mi currículum", "quiero un cv", "سيرة ذاتية", "cv")):
-        return ("📝 VAMOS A PREPARAR TU CV EN ESPAÑOL\\n\\n"
-                "Copia este esquema y rellena solo lo que quieras compartir:\\n"
-                "• Puesto que buscas:\\n• Municipio/provincia:\\n• Experiencia (puesto, empresa o sector y fechas):\\n"
-                "• Estudios y cursos:\\n• Idiomas y nivel:\\n• Carnet de conducir / vehículo:\\n"
-                "• Habilidades:\\n• Teléfono o email (opcional; mejor añadirlos tú al final).\\n\\n"
+        return ("📝 VAMOS A PREPARAR TU CV EN ESPAÑOL\n\n"
+                "Copia este esquema y rellena solo lo que quieras compartir:\n"
+                "• Puesto que buscas:\n• Municipio/provincia:\n• Experiencia (puesto, empresa o sector y fechas):\n"
+                "• Estudios y cursos:\n• Idiomas y nivel:\n• Carnet de conducir / vehículo:\n"
+                "• Habilidades:\n• Teléfono o email (opcional; mejor añadirlos tú al final).\n\n"
                 "Con esos datos redactaré un CV claro y adaptado al puesto. No envíes DNI, NIE, dirección completa ni documentos.", None)
 
     # Explain a letter: privacy-safe prompt, no false claim of OCR or legal review.
     if any(w in low for w in ("no entiendo esta carta", "explicar carta", "explica esta carta", "carta de extranjeria", "carta del sepe", "وصلتني رسالة", "لا أفهم الرسالة")):
-        return ("📄 TE AYUDO A ENTENDER LA CARTA\\n\\n"
+        return ("📄 TE AYUDO A ENTENDER LA CARTA\n\n"
                 "Pega aquí el texto de la carta o las partes que no entiendes. Antes, tapa nombre, NIE, domicilio, "
-                "número de expediente, códigos y cualquier dato personal.\\n"
+                "número de expediente, códigos y cualquier dato personal.\n"
                 "Te explicaré qué comunica, qué plazo menciona y qué pasos conviene comprobar. "
                 "No sustituye una revisión jurídica del expediente.", None)
 
@@ -322,31 +322,31 @@ def specialist_reply(incoming):
         for words, label in checks:
             if any(w in low for w in words):
                 flags.append("• " + label)
-        body = "🛡️ REVISIÓN INICIAL DE POSIBLE ESTAFA\\n\\n"
-        body += ("Señales detectadas en tu mensaje:\\n" + "\\n".join(flags) if flags else
+        body = "🛡️ REVISIÓN INICIAL DE POSIBLE ESTAFA\n\n"
+        body += ("Señales detectadas en tu mensaje:\n" + "\n".join(flags) if flags else
                  "Cuéntame qué te ofrecen, qué empresa aparece y qué te están pidiendo. No incluyas datos personales.")
-        body += "\\n\\nNo pagues ni envíes documentos hasta verificar la empresa, identidad, dirección y contrato por una vía independiente."
+        body += "\n\nNo pagues ni envíes documentos hasta verificar la empresa, identidad, dirección y contrato por una vía independiente."
         return (body, None)
 
     # Guided immigration intake.
     if any(w in low for w in ("renovar mi tie", "renovar residencia", "renovacion de residencia", "renovación de residencia", "arraigo", "modificar a cuenta propia", "modificacion cuenta propia", "huellas", "cita de extranjeria", "تجديد الإقامة", "بصمات")):
-        return ("🪪 VAMOS A IDENTIFICAR TU TRÁMITE\\n\\n"
-                "Para orientarte sin confundir procedimientos, escribe:\\n"
-                "1) Tipo de tarjeta/autorización que tienes (nombre exacto si lo sabes).\\n"
-                "2) Fecha de caducidad.\\n3) Qué quieres hacer: renovar, huellas, modificar, arraigo u otro.\\n"
-                "4) Provincia donde tramitas.\\n\\n"
+        return ("🪪 VAMOS A IDENTIFICAR TU TRÁMITE\n\n"
+                "Para orientarte sin confundir procedimientos, escribe:\n"
+                "1) Tipo de tarjeta/autorización que tienes (nombre exacto si lo sabes).\n"
+                "2) Fecha de caducidad.\n3) Qué quieres hacer: renovar, huellas, modificar, arraigo u otro.\n"
+                "4) Provincia donde tramitas.\n\n"
                 "No envíes NIE, número de expediente ni fotos completas de la tarjeta. Los requisitos dependen de tu autorización y de la normativa vigente.", None)
 
     # Housing search intake and fraud warning.
     if any(w in low for w in ("busco habitacion", "busco habitación", "busco piso", "alquiler", "habitacion en", "habitación en", "كراء", "غرفة")):
-        return ("🏠 VAMOS A AFINAR LA BÚSQUEDA DE VIVIENDA\\n\\n"
-                "Dime municipio, presupuesto máximo al mes, habitación o piso completo, fecha de entrada y si necesitas empadronamiento.\\n\\n"
+        return ("🏠 VAMOS A AFINAR LA BÚSQUEDA DE VIVIENDA\n\n"
+                "Dime municipio, presupuesto máximo al mes, habitación o piso completo, fecha de entrada y si necesitas empadronamiento.\n\n"
                 "Importante: no pagues una reserva sin comprobar la vivienda y la identidad/representación del arrendador; pide contrato y justificante. No envíes documentos completos a desconocidos.", None)
 
     # Course finder intake.
     if any(w in low for w in ("quiero un curso", "buscar cursos", "curso gratuito", "certificado profesional", "دورة مجانية", "تكوين مهني")):
-        return ("🎓 BUSQUEMOS FORMACIÓN ÚTIL\\n\\n"
-                "Indica municipio/provincia, oficio que te interesa, si estás trabajando o inscrito como demandante de empleo y qué horario puedes.\\n"
+        return ("🎓 BUSQUEMOS FORMACIÓN ÚTIL\n\n"
+                "Indica municipio/provincia, oficio que te interesa, si estás trabajando o inscrito como demandante de empleo y qué horario puedes.\n"
                 "Priorizaré certificados profesionales y cursos públicos; confirma siempre plazas, gratuidad y acreditación con el centro.", None)
     return None
 
