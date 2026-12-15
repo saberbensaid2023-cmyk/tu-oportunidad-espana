@@ -182,9 +182,9 @@ def filter_family_jobs(jobs, family_index, province=None):
             # "alimentación" in an unrelated description caused false positives.
             # Match clear job titles, or specific agricultural/food-production tasks.
             title_terms = [
-                "agricola", "agricultura", "peon", "recolector", "tractorista",
-                "manipulador de alimentos", "jardinero", "fruta", "frutas",
-                "clasificador de frutas", "industria de la alimentacion",
+                "agricola", "agricultura", "peon agricola", "peon forestal",
+                "recolector", "tractorista", "manipulador de alimentos", "jardinero",
+                "fruta", "frutas", "clasificador de frutas", "industria de la alimentacion",
                 "industria alimentaria", "industria carnica", "operario alimentario",
                 "peon de la industria", "tecnico agricola", "asesor agricola",
                 "encargado agricola", "trabajador agricola", "cultivador"
