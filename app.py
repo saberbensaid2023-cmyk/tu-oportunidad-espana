@@ -1,5 +1,9 @@
 import os
 import logging
+import re
+import html
+import xml.etree.ElementTree as ET
+
 import requests
 from flask import Flask, request, jsonify
 
@@ -14,9 +18,19 @@ API = f"https://api.telegram.org/bot{TOKEN}"
 SECTIONS = {
     "ayudas": ("💶 Ayudas y subvenciones", "Consulta convocatorias y requisitos en fuentes oficiales.\n\n• Buscador de ayudas: https://administracion.gob.es/pag_Home/atencionCiudadana/BuscadorAyudas.html\n• Becas: https://www.becaseducacion.gob.es/\n• Junta de Andalucía: https://www.juntadeandalucia.es/servicios.html"),
     "noticias": ("📰 Noticias de España", "Fuentes oficiales para contrastar noticias y normas.\n\n• La Moncloa: https://www.lamoncloa.gob.es/\n• BOE: https://www.boe.es/\n• Junta de Andalucía: https://www.juntadeandalucia.es/organismos.html"),
-    "empleo": ("💼 Ofertas de empleo", "Portales públicos para buscar trabajo.\n\n• Empléate (SEPE): https://empleate.gob.es/\n• Servicio Andaluz de Empleo: https://www.juntadeandalucia.es/organismos/sae.html\n• EURES: https://eures.europa.eu/index_es\n\nDesconfía de ofertas que exijan pagos por adelantado."),
+    "empleo": ("💼 Ofertas de empleo", "Selecciona un sector para consultar ofertas publicadas en el Portal Único de Empleo del Sistema Nacional de Empleo."),
     "residencia": ("🪪 Extranjería y residencia", "Consulta trámites y fuentes oficiales.\n\n• Portal de Inmigración: https://www.inclusion.gob.es/web/migraciones/\n• Cita previa: https://sede.administracionespublicas.gob.es/pagina/index/directorio/icpplus\n• Sede electrónica: https://sede.administracionespublicas.gob.es/\n\nLa respuesta depende de cada expediente; esto no es asesoramiento jurídico individual."),
     "estudios": ("🎓 Formación y estudios", "Recursos para formación, becas y acreditaciones.\n\n• TodoFP: https://www.todofp.es/\n• Becas: https://www.becaseducacion.gob.es/\n• Formación para el empleo en Andalucía: https://www.juntadeandalucia.es/organismos/sae/areas/formacion.html\n• Europass: https://europa.eu/europass/es"),
+}
+
+JOB_FEEDS = {
+    "job_agri": ("🌱 Agricultura y alimentación", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Agricultura_Jardineria_Alimentacion.xml"),
+    "job_warehouse": ("📦 Almacenes y reponedores", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Almacenes_Reponedores.xml"),
+    "job_hotel": ("🏨 Hostelería y turismo", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Hosteleria_Turismo.xml"),
+    "job_clean": ("🧹 Limpieza y cuidados", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Limpieza_CuidadoDePersonas.xml"),
+    "job_metal": ("🔧 Metal y mecánica", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Metal_Mecanica.xml"),
+    "job_drivers": ("🚚 Conductores y transporte", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Conductores_Transporte.xml"),
+    "job_build": ("🏗️ Construcción", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml"),
 }
 
 def keyboard():
@@ -24,6 +38,52 @@ def keyboard():
               ("empleo", "💼 Ofertas de empleo"), ("residencia", "🪪 Extranjería y residencia"),
               ("estudios", "🎓 Formación y estudios")]
     return {"inline_keyboard": [[{"text": label, "callback_data": key}] for key, label in labels]}
+
+def jobs_keyboard():
+    rows = [[{"text": label, "callback_data": key}] for key, (label, _) in JOB_FEEDS.items()]
+    rows.append([{"text": "⬅️ Volver al menú", "callback_data": "menu"}])
+    return {"inline_keyboard": rows}
+
+def clean_text(value):
+    value = re.sub(r"<[^>]+>", " ", value or "")
+    value = html.unescape(value)
+    return re.sub(r"\\s+", " ", value).strip()
+
+def fetch_jobs(key):
+    label, url = JOB_FEEDS[key]
+    response = requests.get(url, timeout=15, headers={"User-Agent": "TuOportunidadEspana/1.0"})
+    response.raise_for_status()
+    root = ET.fromstring(response.content)
+    items = root.findall(".//item")
+    if not items:
+        items = root.findall(".//{*}entry")
+    lines = [label, "Ofertas recientes del Portal Único de Empleo (ámbito estatal):", ""]
+    count = 0
+    for item in items[:5]:
+        title = clean_text(item.findtext("title") or item.findtext("{*}title"))
+        link = clean_text(item.findtext("link") or "")
+        if not link:
+            link_node = item.find("{*}link")
+            if link_node is not None:
+                link = link_node.attrib.get("href", "")
+        description = clean_text(item.findtext("description") or item.findtext("{*}summary") or "")
+        date = clean_text(item.findtext("pubDate") or item.findtext("{*}published") or "")
+        if not title:
+            continue
+        count += 1
+        lines.append(f"{count}. {title}")
+        if date:
+            lines.append(f"Fecha: {date}")
+        if description:
+            lines.append(description[:350])
+        if link:
+            lines.append(f"Inscripción / detalles: {link}")
+        lines.append("")
+    if count == 0:
+        return label + "\\nNo se han podido leer ofertas en este momento. Inténtalo más tarde o consulta el portal oficial."
+    lines.append("Fuente oficial RSS: Portal Único de Empleo / Sistema Nacional de Empleo.")
+    lines.append("Comprueba los requisitos y que el plazo siga abierto antes de solicitar.")
+    return "\\n".join(lines)[:4000]
 
 def tg(method, payload):
     r = requests.post(f"{API}/{method}", json=payload, timeout=20)
@@ -49,7 +109,7 @@ def telegram_webhook():
         if message and message.get("text", "").split(" ", 1)[0] in ("/start", "/help"):
             chat_id = message["chat"]["id"]
             tg("sendMessage", {"chat_id": chat_id,
-                "text": "🇪🇸 ¡Bienvenido/a a Tu Oportunidad España!\n\nElige una sección:",
+                "text": "🇪🇸 ¡Bienvenido/a a Tu Oportunidad España!\\n\\nElige una sección:",
                 "reply_markup": keyboard()})
         callback = update.get("callback_query")
         if callback:
@@ -59,11 +119,22 @@ def telegram_webhook():
             chat_id = msg.get("chat", {}).get("id")
             message_id = msg.get("message_id")
             if data == "menu":
-                text = "🇪🇸 Tu Oportunidad España\n\nElige una sección:"
+                text = "🇪🇸 Tu Oportunidad España\\n\\nElige una sección:"
                 markup = keyboard()
+            elif data == "empleo":
+                text = SECTIONS["empleo"][0] + "\\n\\n" + SECTIONS["empleo"][1]
+                markup = jobs_keyboard()
+            elif data in JOB_FEEDS:
+                try:
+                    text = fetch_jobs(data)
+                except Exception:
+                    log.exception("Could not fetch employment RSS feed: %s", data)
+                    text = JOB_FEEDS[data][0] + "\\nNo se pudo consultar el feed ahora mismo. Prueba de nuevo más tarde."
+                markup = {"inline_keyboard": [[{"text": "⬅️ Sectores de empleo", "callback_data": "empleo"}],
+                                               [{"text": "🏠 Menú principal", "callback_data": "menu"}]]}
             elif data in SECTIONS:
                 title, body = SECTIONS[data]
-                text = title + "\n\n" + body
+                text = title + "\\n\\n" + body
                 markup = {"inline_keyboard": [[{"text": "⬅️ Volver al menú", "callback_data": "menu"}]]}
             else:
                 return jsonify({"ok": True})
@@ -78,4 +149,3 @@ if PUBLIC_URL:
     result = tg("setWebhook", {"url": PUBLIC_URL + "/telegram",
         "secret_token": WEBHOOK_SECRET} if WEBHOOK_SECRET else {"url": PUBLIC_URL + "/telegram"})
     log.info("Telegram webhook configured: %s", result)
-
