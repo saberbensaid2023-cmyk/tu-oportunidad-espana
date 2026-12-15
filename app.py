@@ -127,7 +127,7 @@ JOB_FAMILIES = [
     ]),
 ]
 
-def jobs_keyboard():
+def profession_keyboard():
     rows = [
         [{"text": "🏗️ Construcción y obras", "callback_data": "familia_0"}],
         [{"text": "⚡ Electricidad y energía", "callback_data": "familia_1"}],
@@ -188,7 +188,7 @@ def provinces_keyboard():
     rows.append([{"text": "🏠 Menú principal", "callback_data": "menu"}])
     return {"inline_keyboard": rows}
 
-def jobs_keyboard():
+def feeds_keyboard():
     rows = [[{"text": label, "callback_data": key}] for key, (label, _) in JOB_FEEDS.items()]
     rows.append([{"text": "⬅️ Volver al menú", "callback_data": "menu"}])
     return {"inline_keyboard": rows}
@@ -433,7 +433,7 @@ def telegram_webhook():
                     ]}
                 except (ValueError, IndexError):
                     text = "No he encontrado esa familia profesional."
-                    markup = jobs_keyboard()
+                    markup = profession_keyboard()
             elif data == "consejo":
                 title, tip = DAILY_TIPS[(date.today().timetuple().tm_yday - 1) % len(DAILY_TIPS)]
                 text = "💡 Consejo del día\n\n" + title + "\n\n" + tip + "\n\nVuelve mañana para leer otro consejo."
