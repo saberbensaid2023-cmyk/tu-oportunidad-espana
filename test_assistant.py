@@ -67,6 +67,31 @@ class AssistantToolTests(unittest.TestCase):
         self.assertIn("saempleo.es/ags/candidaturas/lista-ofertas-publicas/lista", result)
         self.assertIn("Tractoristas-manipuladores agrícolas", result)
 
+    def test_telegram_text_is_split_below_api_limit(self):
+        original = "A" * 3900 + "\\n\\n" + "B" * 3900
+        chunks = app_module.split_telegram_text(original)
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(chunk) <= 3800 for chunk in chunks))
+        self.assertEqual("".join(chunks).replace("\\n\\n", ""), original.replace("\\n\\n", ""))
+
+    def test_long_family_callback_sends_all_chunks_and_keeps_buttons(self):
+        update = {"callback_query": {
+            "id": "long-callback", "data": "familia_4",
+            "message": {"chat": {"id": 123}, "message_id": 456}
+        }}
+        long_result = "Oferta agrícola\\n\\n" + ("Descripción y detalles. " * 400)
+        with patch.object(app_module, "tg") as telegram, patch.object(
+            app_module, "fetch_family_jobs", return_value=long_result
+        ):
+            response = app_module.app.test_client().post("/telegram", json=update)
+        self.assertEqual(response.status_code, 200)
+        edit = next(call for call in telegram.call_args_list if call.args[0] == "editMessageText")
+        self.assertLessEqual(len(edit.args[1]["text"]), 4096)
+        self.assertTrue(edit.args[1]["reply_markup"]["inline_keyboard"])
+        sent = [call.args[1]["text"] for call in telegram.call_args_list if call.args[0] == "sendMessage"]
+        self.assertTrue(sent)
+        self.assertTrue(all(len(chunk) <= 4096 for chunk in sent))
+
     def test_family_callback_shows_province_filter_for_same_family(self):
         update = {"callback_query": {
             "id": "callback-1", "data": "familia_4",
