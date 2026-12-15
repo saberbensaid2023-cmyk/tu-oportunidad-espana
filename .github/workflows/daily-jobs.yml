@@ -16,9 +16,12 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Check Python syntax
+        run: python -m py_compile app.py jobs_update.py
       - name: Update job cache
         run: python jobs_update.py
       - name: Commit refreshed listings
