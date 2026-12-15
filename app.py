@@ -782,6 +782,35 @@ def fetch_jobs(key):
     lines.append("Se excluyen anuncios con publicación de más de 30 días y plazos explícitos vencidos.")
     return "\n".join(lines)[:3900]
 
+def split_telegram_text(text, limit=3800):
+    """Split long replies into Telegram-safe chunks without losing content."""
+    text = str(text or "")
+    chunks = []
+    while len(text) > limit:
+        cut = text.rfind("\\n\\n", 0, limit)
+        if cut < limit // 2:
+            cut = text.rfind("\\n", 0, limit)
+        if cut < limit // 2:
+            cut = text.rfind(" ", 0, limit)
+        if cut < 1:
+            cut = limit
+        chunks.append(text[:cut].rstrip())
+        text = text[cut:].lstrip()
+    if text or not chunks:
+        chunks.append(text)
+    return chunks
+
+
+def send_telegram_text(chat_id, text, reply_markup=None):
+    chunks = split_telegram_text(text)
+    for index, chunk in enumerate(chunks):
+        payload = {"chat_id": chat_id, "text": chunk,
+                   "disable_web_page_preview": True}
+        if index == 0 and reply_markup is not None:
+            payload["reply_markup"] = reply_markup
+        tg("sendMessage", payload)
+
+
 def tg(method, payload):
     # Never include the bot-token URL in an exception or log message.
     try:
@@ -819,10 +848,7 @@ def telegram_webhook():
             command = incoming.split(" ", 1)[0].lower().split("@", 1)[0]
             chat_id = message["chat"]["id"]
             if command in ("/start", "/help", "/menu"):
-                tg("sendMessage", {"chat_id": chat_id,
-                    "text": welcome_text(),
-                    "reply_markup": keyboard(),
-                    "disable_web_page_preview": True})
+                send_telegram_text(chat_id, welcome_text(), keyboard())
             else:
                 specialist = specialist_reply(incoming)
                 if specialist:
@@ -831,10 +857,7 @@ def telegram_webhook():
                         reply_markup = {"inline_keyboard": [[{"text": "🏠 Menú principal", "callback_data": "menu"}]]}
                 else:
                     reply_text, reply_markup = service_reply(incoming)
-                tg("sendMessage", {"chat_id": chat_id,
-                    "text": reply_text,
-                    "reply_markup": reply_markup,
-                    "disable_web_page_preview": True})
+                send_telegram_text(chat_id, reply_text, reply_markup)
         callback = update.get("callback_query")
         if callback:
             # A sleeping free web service can wake after Telegram's callback
@@ -1089,19 +1112,21 @@ def telegram_webhook():
                 markup = {"inline_keyboard": rows}
             else:
                 return jsonify({"ok": True})
-            response_payload = {"chat_id": chat_id, "text": text,
-                                "reply_markup": markup,
-                                "disable_web_page_preview": True}
+            chunks = split_telegram_text(text)
+            first_payload = {"chat_id": chat_id, "text": chunks[0],
+                             "reply_markup": markup,
+                             "disable_web_page_preview": True}
             try:
-                # Edit the existing bot message first.
+                # Telegram limits each message to 4096 characters.
                 tg("editMessageText", {"chat_id": chat_id, "message_id": message_id,
-                                       "text": text, "reply_markup": markup,
+                                       "text": chunks[0], "reply_markup": markup,
                                        "disable_web_page_preview": True})
             except Exception as edit_error:
-                # If Telegram refuses the edit, still deliver the button result
-                # as a new message so the user never gets a silent button tap.
                 log.warning("Could not edit callback message; sending a new one: %s", edit_error)
-                tg("sendMessage", response_payload)
+                tg("sendMessage", first_payload)
+            for chunk in chunks[1:]:
+                tg("sendMessage", {"chat_id": chat_id, "text": chunk,
+                                   "disable_web_page_preview": True})
     except Exception:
         log.exception("Error processing Telegram update")
         # A non-2xx response lets Telegram retry a failed update instead of silently dropping it.
