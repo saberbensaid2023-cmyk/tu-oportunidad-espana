@@ -411,10 +411,10 @@ def fetch_jobs(key):
         if count >= 8:
             break
     if count == 0:
-        return label + "\\nNo se han encontrado anuncios recientes en este canal. Esto no significa que no haya empleo en tu zona; prueba otros sectores y los buscadores oficiales."
+        return label + "\nNo se han encontrado anuncios recientes en este canal. Esto no significa que no haya empleo en tu zona; prueba otros sectores y los buscadores oficiales."
     lines.append("Fuente: RSS oficial del Portal Único de Empleo / Sistema Nacional de Empleo.")
     lines.append("Se excluyen anuncios con publicación de más de 30 días y plazos explícitos vencidos. Si no consta fecha final, el estado debe confirmarse en la oferta original.")
-    return "\\n".join(lines)[:3900]
+    return "\n".join(lines)[:3900]
 
 def tg(method, payload):
     # Never include the bot-token URL in an exception or log message.
