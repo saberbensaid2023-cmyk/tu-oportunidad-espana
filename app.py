@@ -619,7 +619,7 @@ def employment_status_text():
         payload = load_job_cache()
     except Exception:
         log.exception("Could not load employment cache for status report")
-        return ("📊 ESTADO DE LAS OFERTAS\\n\\n"
+        return ("📊 ESTADO DE LAS OFERTAS\n\n"
                 "Ahora mismo no puedo consultar la base de ofertas. "
                 "Esto no significa que no haya empleo; inténtalo de nuevo más tarde.")
     jobs = payload.get("jobs", [])
@@ -650,7 +650,7 @@ def employment_status_text():
         lines.append("Anuncios conservados de canales con fallos: " + str(retained) + ".")
     lines.append("")
     lines.append("Comprueba siempre la vigencia y los requisitos en el anuncio original.")
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 def fetch_province_jobs(province):
@@ -828,9 +828,9 @@ def split_telegram_text(text, limit=3800):
     text = str(text or "")
     chunks = []
     while len(text) > limit:
-        cut = text.rfind("\\n\\n", 0, limit)
+        cut = text.rfind("\n\n", 0, limit)
         if cut < limit // 2:
-            cut = text.rfind("\\n", 0, limit)
+            cut = text.rfind("\n", 0, limit)
         if cut < limit // 2:
             cut = text.rfind(" ", 0, limit)
         if cut < 1:
