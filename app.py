@@ -245,6 +245,18 @@ def provinces_keyboard():
     rows.append([{"text": "🏠 Menú principal", "callback_data": "menu"}])
     return {"inline_keyboard": rows}
 
+def family_provinces_keyboard(family_index):
+    if not isinstance(family_index, int) or not 0 <= family_index < len(JOB_FAMILIES):
+        return profession_keyboard()
+    rows = []
+    for i in range(0, len(PROVINCIAS), 2):
+        pair = PROVINCIAS[i:i + 2]
+        rows.append([{"text": name, "callback_data": "familia_prov_" + str(family_index) + "_" + str(PROVINCIAS.index(name))}
+                     for name in pair])
+    rows.append([{"text": "⬅️ Volver a esta familia", "callback_data": "familia_" + str(family_index)}])
+    rows.append([{"text": "🏠 Menú principal", "callback_data": "menu"}])
+    return {"inline_keyboard": rows}
+
 def feeds_keyboard():
     rows = [[{"text": label, "callback_data": key}] for key, (label, _) in JOB_FEEDS.items()]
     rows.append([{"text": "⬅️ Volver al menú", "callback_data": "menu"}])
@@ -868,14 +880,53 @@ def telegram_webhook():
                     [{"text": "⬅️ Volver a profesiones", "callback_data": "empleo"}],
                     [{"text": "🏠 Menú principal", "callback_data": "menu"}]
                 ]}
+            elif data.startswith("familia_provincia_"):
+                try:
+                    idx = int(data.rsplit("_", 1)[1])
+                    if not 0 <= idx < len(JOB_FAMILIES):
+                        raise ValueError("invalid family")
+                    family = JOB_FAMILIES[idx][0]
+                    text = "📍 FILTRAR " + family + "\n\nElige la provincia para limitar los anuncios de esta profesión."
+                    markup = family_provinces_keyboard(idx)
+                except (ValueError, IndexError):
+                    text = "No he encontrado esa familia profesional."
+                    markup = profession_keyboard()
+            elif data.startswith("familia_prov_"):
+                try:
+                    parts = data.split("_")
+                    family_idx, province_idx = int(parts[2]), int(parts[3])
+                    if not 0 <= family_idx < len(JOB_FAMILIES) or not 0 <= province_idx < len(PROVINCIAS):
+                        raise ValueError("invalid family or province")
+                    family, occupations = JOB_FAMILIES[family_idx]
+                    province = PROVINCIAS[province_idx]
+                    try:
+                        text = fetch_family_jobs(family_idx, province)
+                    except Exception:
+                        log.exception("Could not load family/province employment results")
+                        text = "No se pudo cargar la caché de ofertas ahora mismo. Esto no significa que no haya empleo; consulta los buscadores oficiales."
+                    text += "\n\nFamilia: " + family + " | Provincia: " + province
+                    markup = {"inline_keyboard": [
+                        [{"text": "📍 Cambiar provincia", "callback_data": "familia_provincia_" + str(family_idx)}],
+                        [{"text": "⬅️ Volver a profesiones", "callback_data": "empleo"}],
+                        [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                    ]}
+                except (ValueError, IndexError):
+                    text = "No he reconocido la familia o provincia."
+                    markup = profession_keyboard()
             elif data.startswith("familia_"):
                 try:
                     idx = int(data.split("_", 1)[1])
+                    if not 0 <= idx < len(JOB_FAMILIES):
+                        raise ValueError("invalid family")
                     family, occupations = JOB_FAMILIES[idx]
-                    text = fetch_family_jobs(idx)
+                    try:
+                        text = fetch_family_jobs(idx)
+                    except Exception:
+                        log.exception("Could not load family employment results")
+                        text = "No se pudo cargar la caché de ofertas ahora mismo. Esto no significa que no haya empleo; consulta los buscadores oficiales."
                     text += "\n\nProfesiones de esta familia: " + ", ".join(occupations[:6]) + "."
                     markup = {"inline_keyboard": [
-                        [{"text": "📍 Filtrar por provincia", "callback_data": "provincia"}],
+                        [{"text": "📍 Filtrar por provincia", "callback_data": "familia_provincia_" + str(idx)}],
                         [{"text": "🔎 Buscar otra profesión", "callback_data": "empleo"}],
                         [{"text": "🏠 Menú principal", "callback_data": "menu"}]
                     ]}
