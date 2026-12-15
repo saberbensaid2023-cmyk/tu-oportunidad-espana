@@ -1,5 +1,11 @@
 name: Actualizar ofertas de empleo
 on:
+  push:
+    branches: [main]
+    paths:
+      - "jobs_update.py"
+      - ".github/workflows/daily-jobs.yml"
+      - "app.py"
   schedule:
     - cron: "15 6 * * *"
   workflow_dispatch:
