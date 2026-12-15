@@ -1,10 +1,12 @@
 services:
-  - type: worker
+  - type: web
     name: tu-oportunidad-espana-bot
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: python bot.py
+    startCommand: gunicorn app:app
     envVars:
       - key: TELEGRAM_INFO_BOT_TOKEN
         sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
