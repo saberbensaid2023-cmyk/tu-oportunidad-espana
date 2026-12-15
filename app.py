@@ -69,10 +69,10 @@ DAILY_TIPS = [
 ]
 
 GUIDES = {
-    "guia_cv": ("📝 Guía rápida para tu CV", "1. Usa un título profesional claro.\\n2. Pon primero la experiencia relacionada con el puesto.\\n3. Describe tareas concretas, no solo el nombre del cargo.\\n4. Añade formación, idiomas y permisos relevantes.\\n5. Revisa teléfono, correo y ortografía.\\n6. Guarda el CV en PDF y adapta una versión a cada oferta.\\n\\nNo incluyas datos personales innecesarios como número de pasaporte o datos bancarios."),
-    "guia_estafa": ("🛡️ Cómo reconocer una oferta falsa", "Desconfía si:\\n• Te piden pagar para contratarte.\\n• Prometen un sueldo extraordinario sin entrevista ni detalles.\\n• Te presionan para enviar documentos o datos bancarios.\\n• El correo no corresponde a la empresa.\\n\\nComprueba la empresa por canales independientes y no envíes dinero ni claves. Si sospechas de un fraude, conserva mensajes y justificantes."),
-    "guia_cita": ("📅 Prepara tu cita de extranjería", "1. Confirma qué trámite has reservado.\\n2. Comprueba los requisitos en la web oficial para ese trámite concreto.\\n3. Prepara el formulario y la tasa que correspondan.\\n4. Lleva pasaporte, TIE si procede, justificante de cita y documentos exigidos.\\n5. Guarda el resguardo que te entreguen.\\n\\nLos documentos cambian según el trámite y tu situación. No uses una lista genérica como garantía de que tu expediente está completo."),
-    "guia_curso": ("🎓 Elige bien un curso", "Antes de apuntarte, pregunta:\\n• ¿Es gratuito o tiene costes?\\n• ¿Qué certificado o acreditación obtendré?\\n• ¿Está reconocido oficialmente?\\n• ¿Incluye prácticas y dónde?\\n• ¿Qué nivel de idioma o estudios exige?\\n• ¿Es compatible con tu horario de trabajo?\\n\\nPide el nombre exacto de la acreditación y compruébalo con el centro o la administración.")
+    "guia_cv": ("📝 Guía rápida para tu CV", "1. Usa un título profesional claro.\n2. Pon primero la experiencia relacionada con el puesto.\n3. Describe tareas concretas, no solo el nombre del cargo.\n4. Añade formación, idiomas y permisos relevantes.\n5. Revisa teléfono, correo y ortografía.\n6. Guarda el CV en PDF y adapta una versión a cada oferta.\n\nNo incluyas datos personales innecesarios como número de pasaporte o datos bancarios."),
+    "guia_estafa": ("🛡️ Cómo reconocer una oferta falsa", "Desconfía si:\n• Te piden pagar para contratarte.\n• Prometen un sueldo extraordinario sin entrevista ni detalles.\n• Te presionan para enviar documentos o datos bancarios.\n• El correo no corresponde a la empresa.\n\nComprueba la empresa por canales independientes y no envíes dinero ni claves. Si sospechas de un fraude, conserva mensajes y justificantes."),
+    "guia_cita": ("📅 Prepara tu cita de extranjería", "1. Confirma qué trámite has reservado.\n2. Comprueba los requisitos en la web oficial para ese trámite concreto.\n3. Prepara el formulario y la tasa que correspondan.\n4. Lleva pasaporte, TIE si procede, justificante de cita y documentos exigidos.\n5. Guarda el resguardo que te entreguen.\n\nLos documentos cambian según el trámite y tu situación. No uses una lista genérica como garantía de que tu expediente está completo."),
+    "guia_curso": ("🎓 Elige bien un curso", "Antes de apuntarte, pregunta:\n• ¿Es gratuito o tiene costes?\n• ¿Qué certificado o acreditación obtendré?\n• ¿Está reconocido oficialmente?\n• ¿Incluye prácticas y dónde?\n• ¿Qué nivel de idioma o estudios exige?\n• ¿Es compatible con tu horario de trabajo?\n\nPide el nombre exacto de la acreditación y compruébalo con el centro o la administración.")
 }
 
 JOB_FEEDS = {
@@ -179,14 +179,14 @@ def telegram_webhook():
                 markup = jobs_keyboard()
             elif data == "consejo":
                 title, tip = DAILY_TIPS[(date.today().timetuple().tm_yday - 1) % len(DAILY_TIPS)]
-                text = "💡 Consejo del día\\n\\n" + title + "\\n\\n" + tip + "\\n\\nVuelve mañana para leer otro consejo."
+                text = "💡 Consejo del día\n\n" + title + "\n\n" + tip + "\n\nVuelve mañana para leer otro consejo."
                 markup = {"inline_keyboard": [
                     [{"text": "🔄 Otro consejo", "callback_data": "consejo"}],
                     [{"text": "🧭 Guías prácticas", "callback_data": "guias"}],
                     [{"text": "🏠 Menú principal", "callback_data": "menu"}]
                 ]}
             elif data == "guias":
-                text = "🧭 Guías prácticas\\n\\nElige el tema que necesitas:"
+                text = "🧭 Guías prácticas\n\nElige el tema que necesitas:"
                 markup = {"inline_keyboard": [
                     [{"text": "📝 Preparar un CV", "callback_data": "guia_cv"}],
                     [{"text": "🛡️ Evitar ofertas falsas", "callback_data": "guia_estafa"}],
@@ -195,7 +195,7 @@ def telegram_webhook():
                     [{"text": "🏠 Menú principal", "callback_data": "menu"}]
                 ]}
             elif data in GUIDES:
-                text = GUIDES[data][0] + "\\n\\n" + GUIDES[data][1]
+                text = GUIDES[data][0] + "\n\n" + GUIDES[data][1]
                 markup = {"inline_keyboard": [
                     [{"text": "⬅️ Volver a las guías", "callback_data": "guias"}],
                     [{"text": "🏠 Menú principal", "callback_data": "menu"}]
