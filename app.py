@@ -152,7 +152,7 @@ FAMILY_SEARCH_TERMS = {
     1: ["electricista", "placas solares", "fotovolta", "mantenimiento electrico", "mantenimiento eléctrico", "telecomunicaciones", "climatizacion", "climatización", "frigorista"],
     2: ["mecanico", "mecánico", "electromecanico", "electromecánico", "soldador", "tornero", "fresador", "cnc", "operario produccion", "operario de producción", "montador industrial"],
     3: ["conductor", "repartidor", "carretillero", "mozo de almacen", "mozo de almacén", "preparador pedidos", "logistica", "logística", "transportista"],
-    4: ["agricola", "agrícola", "agricultura", "peon agricola", "peón agrícola", "recolector", "tractorista", "manipulador alimentos", "jardinero", "fruta", "campo"],
+    4: ["agricola", "agricultura", "peon agricola", "recolector", "tractorista", "manipulador alimentos", "operario agricola", "jardinero", "fruta", "fresa", "fruticultura", "cultivo", "invernadero", "fitosanitario", "riego", "asesor agricola", "tecnico agricola", "alimentacion", "industria alimentaria"],
     5: ["camarero", "cocinero", "ayudante cocina", "recepcionista", "dependiente", "cajero", "atencion al cliente", "atención al cliente", "hosteleria", "hostelería"],
     6: ["limpieza", "limpiador", "personal de limpieza", "cristalero", "conserje", "cuidador", "auxiliar ayuda domicilio", "ayuda a domicilio", "lavanderia", "lavandería", "lavandero"],
     7: ["administrativo", "contable", "comercial", "informatico", "informático", "soporte tecnico", "soporte técnico", "diseñador", "tecnico de redes", "técnico de redes"],
