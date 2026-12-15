@@ -175,7 +175,7 @@ def filter_family_jobs(jobs, family_index, province=None):
     for job in jobs:
         if province and province not in job.get("province_hits", []):
             continue
-        searchable = normalize_search_text(" ".join((job.get("title", ""), job.get("description", ""), job.get("sector", "")))
+        searchable = normalize_search_text(" ".join((job.get("title", ""), job.get("description", ""), job.get("sector", ""))))
         if any(term in searchable for term in terms):
             selected.append(job)
     selected.sort(key=lambda item: item.get("published") or "", reverse=True)
