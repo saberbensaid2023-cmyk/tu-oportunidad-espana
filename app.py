@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 import requests
-from jobs_update import PROVINCES as PROVINCE_ALIASES
+from jobs_update import EURES_REGIONS, PROVINCES as PROVINCE_ALIASES
 from flask import Flask, request, jsonify
 
 logging.basicConfig(level=logging.INFO)
@@ -627,11 +627,17 @@ def employment_status_text():
     successful = int(payload.get("successful_sources", 0) or 0)
     total = int(payload.get("source_count", 0) or 0)
     errors = payload.get("source_errors", [])
+    eures_total = len(EURES_REGIONS)
+    eures_failed = sum(1 for item in errors if str(item.get("sector", "")).startswith("EURES "))
+    rss_total = max(0, total - eures_total)
+    rss_failed = max(0, len(errors) - eures_failed)
     lines = [
         "📊 ESTADO DE LAS OFERTAS",
         "",
         "Anuncios guardados: " + str(len(jobs)),
         "Fuentes oficiales que respondieron: " + str(successful) + "/" + str(total),
+        "EURES: " + str(max(0, eures_total - eures_failed)) + "/" + str(eures_total) + " búsquedas activas.",
+        "RSS del Sistema Nacional de Empleo: " + str(max(0, rss_total - rss_failed)) + "/" + str(rss_total) + " canales activos.",
     ]
     if updated:
         lines.append("Última actualización: " + updated.astimezone().strftime("%d/%m/%Y %H:%M"))
