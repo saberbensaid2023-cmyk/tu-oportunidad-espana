@@ -241,6 +241,7 @@ def keyboard():
          {"text": "💶 Ayudas y dinero", "callback_data": "servicio_dinero"}],
         [{"text": "🎓 Formación", "callback_data": "servicio_formacion"},
          {"text": "🧰 Herramientas", "callback_data": "servicio_herramientas"}],
+        [{"text": "📊 Estado de las ofertas", "callback_data": "estado_ofertas"}],
         [{"text": "💡 Consejo", "callback_data": "consejo"},
          {"text": "🧭 Guías", "callback_data": "guias"}],
         [{"text": "📰 Noticias oficiales", "callback_data": "noticias"},
@@ -612,6 +613,46 @@ def format_job_results(jobs, heading, payload):
         ])
     return "\n".join(lines)[:3900]
 
+def employment_status_text():
+    """Show the user whether the published job cache is fresh and how complete its sources are."""
+    try:
+        payload = load_job_cache()
+    except Exception:
+        log.exception("Could not load employment cache for status report")
+        return ("📊 ESTADO DE LAS OFERTAS\\n\\n"
+                "Ahora mismo no puedo consultar la base de ofertas. "
+                "Esto no significa que no haya empleo; inténtalo de nuevo más tarde.")
+    jobs = payload.get("jobs", [])
+    updated = feed_date(payload.get("updated_at", ""))
+    successful = int(payload.get("successful_sources", 0) or 0)
+    total = int(payload.get("source_count", 0) or 0)
+    errors = payload.get("source_errors", [])
+    lines = [
+        "📊 ESTADO DE LAS OFERTAS",
+        "",
+        "Anuncios guardados: " + str(len(jobs)),
+        "Fuentes oficiales que respondieron: " + str(successful) + "/" + str(total),
+    ]
+    if updated:
+        lines.append("Última actualización: " + updated.astimezone().strftime("%d/%m/%Y %H:%M"))
+        age = datetime.now(timezone.utc) - updated
+        if age > timedelta(hours=36):
+            lines.append("⚠️ La base está desactualizada; confirma las ofertas en su fuente original.")
+        else:
+            lines.append("✅ La base se ha actualizado recientemente.")
+    else:
+        lines.append("⚠️ No consta la fecha de actualización.")
+    if errors:
+        lines.append("Canales temporalmente sin respuesta: " + str(len(errors)) + ".")
+        lines.append("La cobertura puede ser parcial; se muestran también resultados EURES cuando coinciden.")
+    retained = int(payload.get("retained_failed_source_jobs", 0) or 0)
+    if retained:
+        lines.append("Anuncios conservados de canales con fallos: " + str(retained) + ".")
+    lines.append("")
+    lines.append("Comprueba siempre la vigencia y los requisitos en el anuncio original.")
+    return "\\n".join(lines)
+
+
 def fetch_province_jobs(province):
     payload = load_job_cache()
     jobs = [job for job in payload.get("jobs", []) if province in job.get("province_hits", [])]
@@ -849,6 +890,8 @@ def telegram_webhook():
             chat_id = message["chat"]["id"]
             if command in ("/start", "/help", "/menu"):
                 send_telegram_text(chat_id, welcome_text(), keyboard())
+            elif command in ("/estado", "/status"):
+                send_telegram_text(chat_id, employment_status_text(), keyboard())
             else:
                 specialist = specialist_reply(incoming)
                 if specialist:
@@ -1061,6 +1104,12 @@ def telegram_webhook():
                 except (ValueError, IndexError):
                     text = "No he encontrado esa familia profesional."
                     markup = profession_keyboard()
+            elif data == "estado_ofertas":
+                text = employment_status_text()
+                markup = {"inline_keyboard": [
+                    [{"text": "💼 Buscar trabajo", "callback_data": "empleo"}],
+                    [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                ]}
             elif data == "consejo":
                 title, tip = DAILY_TIPS[(date.today().timetuple().tm_yday - 1) % len(DAILY_TIPS)]
                 text = "💡 Consejo del día\n\n" + title + "\n\n" + tip + "\n\nVuelve mañana para leer otro consejo."
