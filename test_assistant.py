@@ -104,6 +104,18 @@ class AssistantToolTests(unittest.TestCase):
         self.assertNotIn("Limpiador de oficinas", result)
         self.assertNotIn("Sevilla", result)
 
+    def test_municipality_name_resolves_to_its_province(self):
+        cache = {"updated_at": "2026-12-15T10:00:00+00:00", "successful_sources": 44,
+                 "source_count": 44, "jobs": [
+            {"title": "Peón agrícola", "description": "Recolección", "province_hits": ["Huelva"], "published": "2026-12-14"},
+            {"title": "Electricista industrial", "description": "Mantenimiento", "province_hits": ["Sevilla"], "published": "2026-12-13"}
+        ]}
+        with patch.object(app_module, "load_job_cache", return_value=cache):
+            result = fetch_text_jobs("Busco trabajo en Alcalá de Guadaíra")
+        self.assertIn("Sevilla", result)
+        self.assertIn("Electricista industrial", result)
+        self.assertNotIn("Peón agrícola", result)
+
     def test_arabic_job_intent_is_classified(self):
         self.assertEqual(classify_message("أبحث عن وظيفة في هويلفا"), "servicio_trabajo")
 
