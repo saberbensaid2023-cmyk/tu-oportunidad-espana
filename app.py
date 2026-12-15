@@ -90,7 +90,9 @@ def keyboard():
               ("empleo", "💼 Ofertas de empleo"), ("residencia", "🪪 Extranjería y residencia"),
               ("estudios", "🎓 Formación y estudios"), ("consejo", "💡 Consejo del día"),
               ("guias", "🧭 Guías prácticas")]
-    return {"inline_keyboard": [[{"text": label, "callback_data": key}] for key, label in labels]}
+    rows = [[{"text": label, "callback_data": key}] for key, label in labels]
+    rows.append([{"text": "📢 Compartir el bot", "url": "https://t.me/share/url?url=https%3A%2F%2Ft.me%2FTuOportunidadES_bot&text=Informaci%C3%B3n%20%C3%BAtil%20sobre%20empleo%2C%20ayudas%2C%20extranjer%C3%ADa%20y%20formaci%C3%B3n%20en%20Espa%C3%B1a."}])
+    return {"inline_keyboard": rows}
 
 def jobs_keyboard():
     rows = [[{"text": label, "callback_data": key}] for key, (label, _) in JOB_FEEDS.items()]
@@ -181,7 +183,6 @@ def telegram_webhook():
                 title, tip = DAILY_TIPS[(date.today().timetuple().tm_yday - 1) % len(DAILY_TIPS)]
                 text = "💡 Consejo del día\n\n" + title + "\n\n" + tip + "\n\nVuelve mañana para leer otro consejo."
                 markup = {"inline_keyboard": [
-                    [{"text": "🔄 Otro consejo", "callback_data": "consejo"}],
                     [{"text": "🧭 Guías prácticas", "callback_data": "guias"}],
                     [{"text": "🏠 Menú principal", "callback_data": "menu"}]
                 ]}
