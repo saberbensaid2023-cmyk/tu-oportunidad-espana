@@ -42,7 +42,7 @@ EURES_REGIONS = {
     "es42": "Castilla-La Mancha", "es43": "Extremadura",
     "es51": "Cataluña", "es52": "Comunidad Valenciana",
     "es53": "Illes Balears", "es61": "Andalucía", "es62": "Murcia",
-    "es63": "Canarias", "es64": "Ceuta y Melilla"
+    "es63": "Ceuta", "es64": "Melilla", "es70": "Canarias"
 }
 NUTS3_PROVINCES = {
     "ES111": "A Coruña", "ES112": "Lugo", "ES113": "Ourense", "ES114": "Pontevedra",
