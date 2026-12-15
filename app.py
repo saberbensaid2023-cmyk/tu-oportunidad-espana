@@ -786,7 +786,13 @@ def telegram_webhook():
                     "disable_web_page_preview": True})
         callback = update.get("callback_query")
         if callback:
-            tg("answerCallbackQuery", {"callback_query_id": callback["id"]})
+            # A sleeping free web service can wake after Telegram's callback
+            # acknowledgement window. A failed/expired acknowledgement must
+            # never prevent the actual button action from being processed.
+            try:
+                tg("answerCallbackQuery", {"callback_query_id": callback["id"]})
+            except Exception as ack_error:
+                log.warning("Callback acknowledgement failed; continuing action: %s", ack_error)
             data = callback.get("data", "")
             msg = callback.get("message", {})
             chat_id = msg.get("chat", {}).get("id")
