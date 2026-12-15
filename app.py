@@ -129,9 +129,18 @@ def telegram_webhook():
                     text = fetch_jobs(data)
                 except Exception:
                     log.exception("Could not fetch employment RSS feed: %s", data)
-                    text = JOB_FEEDS[data][0] + "\nNo se pudo consultar el feed ahora mismo. Prueba de nuevo más tarde."
-                markup = {"inline_keyboard": [[{"text": "⬅️ Sectores de empleo", "callback_data": "empleo"}],
-                                               [{"text": "🏠 Menú principal", "callback_data": "menu"}]]}
+                    text = (JOB_FEEDS[data][0]
+                            + "\n\nNo podemos cargar las ofertas en directo en este momento."
+                            + "\nPuedes consultar y solicitar ofertas en el portal oficial gratuito Empléate:"
+                            + "\nhttps://empleate.gob.es/empleo/")
+                    markup = {"inline_keyboard": [
+                        [{"text": "🔎 Buscar ofertas oficiales", "url": "https://empleate.gob.es/empleo/"}],
+                        [{"text": "⬅️ Sectores de empleo", "callback_data": "empleo"}],
+                        [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                    ]}
+                else:
+                    markup = {"inline_keyboard": [[{"text": "⬅️ Sectores de empleo", "callback_data": "empleo"}],
+                                                   [{"text": "🏠 Menú principal", "callback_data": "menu"}]]}
             elif data in SECTIONS:
                 title, body = SECTIONS[data]
                 text = title + "\n\n" + body
