@@ -166,6 +166,29 @@ def welcome_text():
             "«quiero renovar mi residencia» o «no entiendo esta carta».\n\n"
             "Te orientamos paso a paso. No envíes contraseñas ni datos bancarios.")
 
+
+PROVINCIAS = [
+    "A Coruña", "Álava", "Albacete", "Alicante", "Almería", "Asturias", "Ávila",
+    "Badajoz", "Barcelona", "Bizkaia", "Burgos", "Cáceres", "Cádiz", "Cantabria",
+    "Castellón", "Ciudad Real", "Córdoba", "Cuenca", "Girona", "Granada",
+    "Guadalajara", "Gipuzkoa", "Huelva", "Huesca", "Illes Balears", "Jaén",
+    "La Rioja", "Las Palmas", "León", "Lleida", "Lugo", "Madrid", "Málaga",
+    "Murcia", "Navarra", "Ourense", "Palencia", "Pontevedra", "Salamanca",
+    "Santa Cruz de Tenerife", "Segovia", "Sevilla", "Soria", "Tarragona",
+    "Teruel", "Toledo", "Valencia", "Valladolid", "Zamora", "Zaragoza",
+    "Ceuta", "Melilla"
+]
+
+def provinces_keyboard():
+    rows = []
+    for i in range(0, len(PROVINCIAS), 2):
+        pair = PROVINCIAS[i:i + 2]
+        rows.append([{"text": name, "callback_data": "prov_" + str(PROVINCIAS.index(name))}
+                     for name in pair])
+    rows.append([{"text": "⬅️ Volver a trabajo", "callback_data": "empleo"}])
+    rows.append([{"text": "🏠 Menú principal", "callback_data": "menu"}])
+    return {"inline_keyboard": rows}
+
 def jobs_keyboard():
     rows = [[{"text": label, "callback_data": key}] for key, (label, _) in JOB_FEEDS.items()]
     rows.append([{"text": "⬅️ Volver al menú", "callback_data": "menu"}])
@@ -347,8 +370,41 @@ def telegram_webhook():
             elif data == "empleo":
                 text = ("💼 TRABAJO EN ESPAÑA\n\n"
                         "Elige una profesión o familia profesional. Hay oficios de obra, electricidad, mecánica, industria, transporte, hostelería, campo y servicios.\n\n"
-                        "Puedes escribir también el nombre exacto de tu oficio y tu ciudad.")
-                markup = jobs_keyboard()
+                        "Puedes escribir también el nombre exacto de tu oficio y tu ciudad. "
+                        "O buscar todas las oportunidades de una provincia.")
+                markup = {"inline_keyboard": [
+                    [{"text": "📍 Elegir provincia y ver cómo buscar", "callback_data": "provincia"}],
+                    [{"text": "🧰 Explorar profesiones", "callback_data": "empleo_feeds"}],
+                    [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                ]}
+            elif data == "provincia":
+                text = ("📍 BUSCAR TRABAJO POR PROVINCIA\\n\\n"
+                        "Elige la provincia (Provincia). Por ejemplo, Huelva es una provincia; "
+                        "Moguer, Lepe e Isla Cristina son municipios de esa provincia.\\n\\n"
+                        "Después podrás abrir el buscador oficial y consultar los sectores.")
+                markup = provinces_keyboard()
+            elif data.startswith("prov_"):
+                try:
+                    province_index = int(data.split("_", 1)[1])
+                    province = PROVINCIAS[province_index]
+                    text = (f"📍 OFERTAS DE TRABAJO — {province}\\n\\n"
+                            f"Para buscar ofertas en {province}, abre el portal oficial Empléate. "
+                            f"En el buscador escribe el oficio y la provincia, por ejemplo: "
+                            f"«electricista, {province}» o «peón de obra, {province}».\\n\\n"
+                            "También puedes consultar los sectores disponibles desde este bot. "
+                            "Aviso: los RSS sectoriales que ofrecemos aquí pueden incluir ofertas "
+                            "de toda España; no los presentaremos como exclusivos de esta provincia. "
+                            "La ubicación debe comprobarse en cada anuncio.")
+                    markup = {"inline_keyboard": [
+                        [{"text": f"🔎 Buscar ofertas en {province} (Empléate)",
+                          "url": "https://empleate.gob.es/empleo/"}],
+                        [{"text": "📂 Ver ofertas por sector", "callback_data": "empleo_feeds"}],
+                        [{"text": "📍 Elegir otra provincia", "callback_data": "provincia"}],
+                        [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                    ]}
+                except (ValueError, IndexError):
+                    text = "No he reconocido esa provincia. Elige una de la lista."
+                    markup = provinces_keyboard()
             elif data == "empleo_feeds":
                 text = "🔎 Ofertas publicadas por sector\n\nSelecciona un sector para consultar el feed disponible. Si no carga, te ofreceremos la fuente oficial alternativa."
                 markup = {"inline_keyboard": [[{"text": label, "callback_data": key}] for key, (label, _) in JOB_FEEDS.items()] + [
