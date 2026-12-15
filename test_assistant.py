@@ -93,7 +93,9 @@ class AssistantToolTests(unittest.TestCase):
                  "source_count": 44, "jobs": [
             {"title": "Peón agrícola", "description": "Recolección de fresas", "province_hits": ["Huelva"], "published": "2026-12-14"},
             {"title": "Limpiador de oficinas", "description": "Limpieza", "province_hits": ["Huelva"], "published": "2026-12-13"},
-            {"title": "Peón agrícola", "description": "Campaña de fruta", "province_hits": ["Sevilla"], "published": "2026-12-12"}
+            {"title": "Peón agrícola", "description": "Campaña de fruta", "province_hits": ["Sevilla"], "published": "2026-12-12"},
+            {"title": "Comercial / Agente comercial", "description": "Captación de clientes en el campo de golf", "province_hits": ["Huelva"], "published": "2026-12-11"},
+            {"title": "Delineante BIM", "description": "Planos para proyectos del campo de obra civil", "province_hits": ["Huelva"], "published": "2026-12-10"}
         ]}
         with patch.object(app_module, "load_job_cache", return_value=cache):
             result = fetch_text_jobs("أبحث عن عمل زراعي في هويلفا")
