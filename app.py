@@ -296,7 +296,7 @@ def fetch_province_jobs(province):
             lines.append("")
     lines.append("Fuentes consultadas: Portal Único de Empleo / Sistema Nacional de Empleo.")
     lines.append("La ubicación se detecta por el texto del anuncio; comprueba el municipio en la oferta original.")
-    return "\\n".join(lines)[:3900]
+    return "\n".join(lines)[:3900]
 
 def fetch_jobs(key):
     label, url = JOB_FEEDS[key]
