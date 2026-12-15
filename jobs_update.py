@@ -7,6 +7,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.request import Request, urlopen
+import time
 
 FEEDS = {
     "Administración": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Administracion.xml",
@@ -202,8 +203,22 @@ def fetch_one(source):
     sector, url = source
     now = datetime.now(timezone.utc)
     req = Request(url, headers={"User-Agent": "TuOportunidadEspana/1.0"})
-    with urlopen(req, timeout=8) as response:
-        root = ET.fromstring(response.read())
+    root = None
+    last_error = None
+    # Public employment RSS endpoints can be slow or intermittently unavailable.
+    # Retry with a short backoff instead of marking a source failed after one timeout.
+    for attempt in range(3):
+        try:
+            with urlopen(req, timeout=18) as response:
+                root = ET.fromstring(response.read())
+            last_error = None
+            break
+        except Exception as exc:
+            last_error = exc
+            if attempt < 2:
+                time.sleep(1 + attempt * 2)
+    if last_error:
+        raise last_error
     items = root.findall(".//item") or root.findall(".//{*}entry")
     result = []
     for item in items:
