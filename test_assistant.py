@@ -54,6 +54,19 @@ class AssistantToolTests(unittest.TestCase):
         finally:
             app_module.WEBHOOK_SECRET = original
 
+    def test_huelva_agriculture_results_include_official_sae_link(self):
+        cache = {"updated_at": "2026-12-15T10:00:00+00:00", "successful_sources": 19,
+                 "source_count": 44, "jobs": [
+            {"title": "Tractoristas-manipuladores agrícolas", "description": "Labores agrícolas",
+             "province_hits": ["Huelva"], "published": "2026-12-14",
+             "url": "https://europa.eu/eures/portal/jv-se/jv-details/example?lang=es",
+             "sector": "EURES — Andalucía", "availability": "eures_current_listing"}
+        ]}
+        with patch.object(app_module, "load_job_cache", return_value=cache):
+            result = app_module.fetch_family_jobs(4, "Huelva")
+        self.assertIn("saempleo.es/ags/candidaturas/lista-ofertas-publicas/lista", result)
+        self.assertIn("Tractoristas-manipuladores agrícolas", result)
+
     def test_family_callback_shows_province_filter_for_same_family(self):
         update = {"callback_query": {
             "id": "callback-1", "data": "familia_4",
