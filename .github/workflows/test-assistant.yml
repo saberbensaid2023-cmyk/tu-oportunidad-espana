@@ -5,6 +5,8 @@ on:
     paths:
       - "app.py"
       - "test_assistant.py"
+      - "jobs_update.py"
+      - "test_jobs_update.py"
       - ".github/workflows/test-assistant.yml"
   workflow_dispatch:
 permissions:
@@ -22,6 +24,6 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Check syntax
-        run: python -m py_compile app.py test_assistant.py
+        run: python -m py_compile app.py jobs_update.py test_assistant.py test_jobs_update.py
       - name: Run assistant tests
-        run: python -m unittest -v test_assistant
+        run: python -m unittest -v test_assistant test_jobs_update
