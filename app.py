@@ -373,7 +373,16 @@ def telegram_webhook():
                         "O buscar todas las oportunidades de una provincia.")
                 markup = {"inline_keyboard": [
                     [{"text": "📍 Elegir provincia y ver cómo buscar", "callback_data": "provincia"}],
-                    [{"text": "🧰 Explorar profesiones", "callback_data": "empleo_feeds"}],
+                    [{"text": "🏗️ Construcción y obras", "callback_data": "familia_0"}],
+                    [{"text": "⚡ Electricidad y energía", "callback_data": "familia_1"}],
+                    [{"text": "⚙️ Mecánica e industria", "callback_data": "familia_2"}],
+                    [{"text": "🚛 Transporte y logística", "callback_data": "familia_3"}],
+                    [{"text": "🌱 Campo y alimentación", "callback_data": "familia_4"}],
+                    [{"text": "🏨 Hostelería y comercio", "callback_data": "familia_5"}],
+                    [{"text": "🧹 Limpieza y cuidados", "callback_data": "familia_6"}],
+                    [{"text": "💻 Administración y tecnología", "callback_data": "familia_7"}],
+                    [{"text": "🩺 Sanidad y educación", "callback_data": "familia_8"}],
+                    [{"text": "🔎 Ver ofertas por sector", "callback_data": "empleo_feeds"}],
                     [{"text": "🏠 Menú principal", "callback_data": "menu"}]
                 ]}
             elif data == "provincia":
