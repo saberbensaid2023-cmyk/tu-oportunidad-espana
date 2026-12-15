@@ -22,6 +22,12 @@ jobs:
         uses: actions/checkout@v4
       - name: Check Python syntax
         run: python -m py_compile app.py jobs_update.py
+      - name: Restore last published cache
+        run: |
+          if git ls-remote --exit-code --heads origin jobs-cache >/dev/null 2>&1; then
+            git fetch --no-tags origin jobs-cache
+            git show FETCH_HEAD:jobs_cache.json > jobs_cache.json
+          fi
       - name: Update job cache
         run: python jobs_update.py
       - name: Publish cache to separate branch
