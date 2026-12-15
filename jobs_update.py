@@ -44,6 +44,22 @@ EURES_REGIONS = {
     "es53": "Illes Balears", "es61": "Andalucía", "es62": "Murcia",
     "es63": "Canarias", "es64": "Ceuta y Melilla"
 }
+NUTS3_PROVINCES = {
+    "ES111": "A Coruña", "ES112": "Lugo", "ES113": "Ourense", "ES114": "Pontevedra",
+    "ES120": "Asturias", "ES130": "Cantabria", "ES211": "Álava", "ES212": "Gipuzkoa",
+    "ES213": "Bizkaia", "ES220": "Navarra", "ES230": "La Rioja",
+    "ES241": "Huesca", "ES242": "Teruel", "ES243": "Zaragoza", "ES300": "Madrid",
+    "ES411": "Ávila", "ES412": "Burgos", "ES413": "León", "ES414": "Palencia",
+    "ES415": "Salamanca", "ES416": "Segovia", "ES417": "Soria", "ES418": "Valladolid", "ES419": "Zamora",
+    "ES421": "Albacete", "ES422": "Ciudad Real", "ES423": "Cuenca", "ES424": "Guadalajara", "ES425": "Toledo",
+    "ES431": "Badajoz", "ES432": "Cáceres",
+    "ES511": "Barcelona", "ES512": "Girona", "ES513": "Lleida", "ES514": "Tarragona",
+    "ES521": "Alicante", "ES522": "Castellón", "ES523": "Valencia", "ES531": "Illes Balears",
+    "ES611": "Almería", "ES612": "Cádiz", "ES613": "Córdoba", "ES614": "Granada",
+    "ES615": "Huelva", "ES616": "Jaén", "ES617": "Málaga", "ES618": "Sevilla",
+    "ES620": "Murcia", "ES630": "Ceuta", "ES640": "Melilla",
+    "ES705": "Las Palmas", "ES706": "Santa Cruz de Tenerife"
+}
 PROVINCES = {
     "Huelva": ["huelva", "moguer", "lepe", "ayamonte", "isla cristina", "alosno", "cartaya", "palos de la frontera", "trigueros", "bollullos par del condado", "rociana", "la palma del condado", "san juan del puerto", "punta umbria", "punta umbría", "aracena", "valverde del camino", "nerva", "cortegana"],
     "Sevilla": ["sevilla", "dos hermanas", "alcala de guadaira", "utrera", "carmona", "ecija", "mairena"],
@@ -132,17 +148,7 @@ def fetch_eures_region(code, region_name):
                 continue
             locmap = item.get('locationMap') or {}
             codes = [str(c).upper() for vals in locmap.values() if isinstance(vals, list) for c in vals]
-            provinces = []
-            if 'ES615' in codes:
-                provinces.append('Huelva')
-            if 'ES612' in codes:
-                provinces.append('Cádiz')
-            if 'ES611' in codes:
-                provinces.append('Almería')
-            if 'ES617' in codes:
-                provinces.append('Málaga')
-            if 'ES618' in codes:
-                provinces.append('Sevilla')
+            provinces = sorted({NUTS3_PROVINCES[c] for c in codes if c in NUTS3_PROVINCES})
             found.append({
                 'title': title[:240], 'description': desc[:900],
                 'url': 'https://europa.eu/eures/portal/jv-se/jv-details/' + vid + '?lang=es',
