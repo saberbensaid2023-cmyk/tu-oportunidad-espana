@@ -25,15 +25,9 @@ jobs:
         run: python -m py_compile app.py jobs_update.py
       - name: Update job cache
         run: python jobs_update.py
-      - name: Commit refreshed listings
+      - name: Publish cache to separate branch
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan jobs-cache
           git add jobs_cache.json
-          git diff --cached --quiet || git commit -m "Refresh daily employment listings"
-          if ! git pull --rebase origin main; then
-            git checkout --theirs jobs_cache.json
-            git add jobs_cache.json
-            GIT_EDITOR=true git rebase --continue
-          fi
-          git push
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh daily employment cache"
+          git push --force origin jobs-cache
