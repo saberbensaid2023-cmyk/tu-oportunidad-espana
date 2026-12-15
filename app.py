@@ -587,7 +587,7 @@ def telegram_webhook():
                 text = ("📍 BUSCAR TRABAJO POR PROVINCIA\\n\\n"
                         "Elige la provincia (Provincia). Por ejemplo, Huelva es una provincia; "
                         "Moguer, Lepe e Isla Cristina son municipios de esa provincia.\\n\\n"
-                        "Después podrás abrir el buscador oficial y consultar los sectores.")
+                        "El bot buscará anuncios actuales de EURES para esa provincia y te ofrecerá buscadores oficiales adicionales.")
                 markup = provinces_keyboard()
             elif data.startswith("prov_"):
                 try:
@@ -604,7 +604,7 @@ def telegram_webhook():
                         [{"text": f"🔎 Buscar ofertas en {province} (Empléate)",
                           "url": "https://empleate.gob.es/empleo/"}],
                         [{"text": "🇦🇩 Buscar en SAE Andalucía",
-                          "url": "https://www.juntadeandalucia.es/organismos/sae.html"}],
+                          "url": "https://saempleo.es/ags/candidaturas/lista-ofertas-publicas/lista"}],
                         [{"text": "🇪🇸 Sistema Nacional de Empleo",
                           "url": "https://www.sistemanacionalempleo.es/OfertaDifusionWEB/busquedaOfertas.do?modo=inicio"}],
                         [{"text": "🌍 EURES — Europa",
@@ -621,7 +621,7 @@ def telegram_webhook():
                     text = "No he reconocido esa provincia. Elige una de la lista."
                     markup = provinces_keyboard()
             elif data == "empleo_feeds":
-                text = "🔎 Ofertas publicadas por sector\n\nSelecciona un sector para consultar el feed disponible. Si no carga, te ofreceremos la fuente oficial alternativa."
+                text = "🔎 Ofertas por sector\n\nSelecciona una profesión. Buscaremos anuncios actuales en EURES y, cuando responda, en los canales oficiales del Sistema Nacional de Empleo."
                 markup = {"inline_keyboard": [[{"text": label, "callback_data": key}] for key, (label, _) in JOB_FEEDS.items()] + [
                     [{"text": "⬅️ Volver a profesiones", "callback_data": "empleo"}],
                     [{"text": "🏠 Menú principal", "callback_data": "menu"}]
@@ -673,7 +673,11 @@ def telegram_webhook():
                             + "\nPuedes consultar y solicitar ofertas en el portal oficial gratuito Empléate:"
                             + "\nhttps://empleate.gob.es/empleo/")
                     markup = {"inline_keyboard": [
-                        [{"text": "🔎 Buscar ofertas oficiales", "url": "https://empleate.gob.es/empleo/"}],
+                        [{"text": "🔎 Empléate", "url": "https://empleate.gob.es/empleo/"}],
+                        [{"text": "🇦🇩 Ofertas activas SAE", "url": "https://saempleo.es/ags/candidaturas/lista-ofertas-publicas/lista"}],
+                        [{"text": "🌍 EURES", "url": "https://eures.europa.eu/index_es"}],
+                        [{"text": "🔎 InfoJobs", "url": "https://www.infojobs.net/"}],
+                        [{"text": "🔎 Indeed", "url": "https://es.indeed.com/"}],
                         [{"text": "⬅️ Sectores de empleo", "callback_data": "empleo"}],
                         [{"text": "🏠 Menú principal", "callback_data": "menu"}]
                     ]}
