@@ -342,7 +342,9 @@ def format_job_results(jobs, heading, payload):
             lines.append("Sector: " + job.get("sector", "Sin clasificar"))
             if job.get("published"):
                 lines.append("Publicado: " + job["published"][:10])
-            if job.get("deadline"):
+            if job.get("availability") == "eures_current_listing":
+                lines.append("Estado: aparece como oferta vigente en la base actual de EURES.")
+            elif job.get("deadline"):
                 lines.append("Fecha límite indicada: " + job["deadline"][:10])
             else:
                 lines.append("⚠️ La fuente no indica fecha límite; confirma que sigue abierta en el anuncio original.")
@@ -351,7 +353,7 @@ def format_job_results(jobs, heading, payload):
             lines.append("Solicitar / detalles: " + job.get("url", ""))
             lines.append("")
     errors = payload.get("source_errors", [])
-    lines.append("Fuentes RSS oficiales: " + str(payload.get("successful_sources", 0)) + "/" + str(payload.get("source_count", 0)) + " consultadas correctamente.")
+    lines.append("Fuentes oficiales consultadas: " + str(payload.get("successful_sources", 0)) + "/" + str(payload.get("source_count", 0)) + ".")
     if errors:
         lines.append("Algunos canales no respondieron; la búsqueda puede estar incompleta.")
     lines.append("Los anuncios sin plazo final explícito deben comprobarse en la web original.")
@@ -367,6 +369,8 @@ def fetch_text_jobs(incoming):
     payload = load_job_cache()
     value = (incoming or "").lower()
     province = next((p for p in PROVINCIAS if p.lower() in value), None)
+    if not province and any(alias in value for alias in ("moguer", "lepe", "ayamonte", "isla cristina", "cartaya", "palos de la frontera", "almonte", "hinojos", "aracena", "punta umbria", "punta umbría", "ويلبا")):
+        province = "Huelva"
     jobs = list(payload.get("jobs", []))
     if province:
         jobs = [job for job in jobs if province in job.get("province_hits", [])]
