@@ -1,4 +1,5 @@
 import json
+import uuid
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -88,6 +89,64 @@ PROVINCES = {
     "Illes Balears": ["illes balears", "islas baleares", "palma", "manacor", "ibiza", "eivissa", "menorca"],
     "Murcia": ["murcia", "cartagena", "lorca", "molina de segura"],
 }
+def fetch_eures_region(code, region_name):
+    endpoint = 'https://europa.eu/eures/api/jv-searchengine/public/jv-search/search'
+    found = []
+    for page in range(1, 3):
+        body = {
+            'resultsPerPage': 50, 'page': page, 'sortSearch': 'MOST_RECENT',
+            'keywords': [], 'specificSearchCode': 'EVERYWHERE', 'publicationPeriod': 'LAST_MONTH',
+            'occupationUris': [], 'skillUris': [], 'requiredExperienceCodes': [],
+            'positionScheduleCodes': [], 'sectorCodes': [], 'educationAndQualificationLevelCodes': [],
+            'positionOfferingCodes': [], 'locationCodes': [code], 'euresFlagCodes': [],
+            'otherBenefitsCodes': [], 'requiredLanguages': [], 'minNumberPost': None,
+            'sessionId': 'tu-oportunidad-' + uuid.uuid4().hex,
+            'userPreferredLanguage': 'es', 'requestLanguage': 'es'
+        }
+        req = Request(endpoint, data=json.dumps(body).encode('utf-8'), headers={
+            'Content-Type': 'application/json', 'Accept': 'application/json',
+            'User-Agent': 'TuOportunidadEspana/1.0'})
+        with urlopen(req, timeout=12) as response:
+            data = json.loads(response.read().decode('utf-8'))
+        vacancies = data.get('jvs', [])
+        if not vacancies:
+            break
+        for item in vacancies:
+            title = re.sub(r'\s+', ' ', item.get('title', '')).strip()
+            desc = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', item.get('description', ''))).strip()
+            vid = item.get('id', '')
+            if not title or not vid:
+                continue
+            created = item.get('creationDate')
+            published = datetime.fromtimestamp(created / 1000, tz=timezone.utc) if created else None
+            if published and published < datetime.now(timezone.utc) - timedelta(days=30):
+                continue
+            locmap = item.get('locationMap') or {}
+            codes = [str(c).upper() for vals in locmap.values() if isinstance(vals, list) for c in vals]
+            provinces = []
+            if 'ES615' in codes:
+                provinces.append('Huelva')
+            if 'ES612' in codes:
+                provinces.append('Cádiz')
+            if 'ES611' in codes:
+                provinces.append('Almería')
+            if 'ES617' in codes:
+                provinces.append('Málaga')
+            if 'ES618' in codes:
+                provinces.append('Sevilla')
+            found.append({
+                'title': title[:240], 'description': desc[:900],
+                'url': 'https://europa.eu/eures/portal/jv-se/jv-details/' + vid + '?lang=es',
+                'sector': 'EURES — ' + region_name,
+                'published': published.isoformat() if published else '',
+                'deadline': '', 'province_hits': provinces,
+                'checked_at': datetime.now(timezone.utc).isoformat(),
+                'availability': 'eures_current_listing', 'source': 'EURES / Autoridad Laboral Europea'
+            })
+        if len(vacancies) < 50:
+            break
+    return found
+
 MAX_AGE_DAYS = 30
 OUT = Path("jobs_cache.json")
 
