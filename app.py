@@ -77,15 +77,32 @@ GUIDES = {
 }
 
 JOB_FEEDS = {
+    "job_admin": ("🗂️ Administración", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Administracion.xml"),
     "job_agri": ("🌱 Agricultura y alimentación", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Agricultura_Jardineria_Alimentacion.xml"),
     "job_warehouse": ("📦 Almacenes y logística", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Almacenes_Reponedores.xml"),
-    "job_hotel": ("🏨 Hostelería y turismo", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Hosteleria_Turismo.xml"),
-    "job_clean": ("🧹 Limpieza y cuidados", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Limpieza_CuidadoDePersonas.xml"),
-    "job_metal": ("🔧 Metal y mecánica", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Metal_Mecanica.xml"),
+    "job_first": ("🧑‍🎓 Aprendices y primer empleo", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Aprendices_PrimerEmpleo.xml"),
+    "job_arch": ("📐 Arquitectura y diseño", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Arquitectura_Diseno.xml"),
+    "job_sales": ("🛍️ Comercial y ventas", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Comercial_Ventas.xml"),
+    "job_culture": ("🎭 Comunicación y cultura", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Comunicacion_Cultura_Entretenimiento.xml"),
     "job_drivers": ("🚚 Conductores y transporte", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Conductores_Transporte.xml"),
     "job_build": ("🏗️ Construcción y reformas", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml"),
+    "job_shop": ("🧾 Dependientes y comercio", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Dependientes_Informacion.xml"),
+    "job_social": ("⚖️ Derecho y ciencias sociales", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Derecho_Psicologia_CienciasSociales.xml"),
+    "job_exec": ("👔 Dirección y gerencia", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Directivos.xml"),
+    "job_education": ("🎓 Educación y servicios sociales", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Educacion_ServiciosSociales.xml"),
+    "job_electric": ("⚡ Electricidad y energía", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Electricidad_Electronica_Energia.xml"),
+    "job_factory": ("🏭 Fábricas e industria", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Fabricas_Industria.xml"),
+    "job_hotel": ("🏨 Hostelería y turismo", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Hosteleria_Turismo.xml"),
+    "job_it": ("💻 Informática y telecomunicaciones", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Informatica_Telecomunicaciones.xml"),
+    "job_engineer": ("🧪 Ingeniería y calidad", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Ingenieria_Calidad_Ciencias.xml"),
+    "job_clean": ("🧹 Limpieza y cuidados", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Limpieza_CuidadoDePersonas.xml"),
+    "job_metal": ("🔧 Metal y mecánica", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Metal_Mecanica.xml"),
+    "job_beauty": ("💇 Peluquería y estética", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Peluqueria_Estetica.xml"),
+    "job_health": ("🩺 Salud y deporte", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Salud_Deporte.xml"),
+    "job_security": ("🛡️ Vigilancia y servicios", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Vigilancia_Servicios.xml"),
+    "job_first_special": ("🧰 Ofertas para primer empleo", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Ofertas_PrimerEmpleo.xml"),
+    "job_disability": ("♿ Ofertas para personas con discapacidad", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Ofertas_Discapacitados.xml"),
 }
-
 JOB_FAMILIES = [
     ("🏗️ Construcción y obras", [
         "Albañil", "Peón de obra", "Encofrador", "Ferrallista", "Yesero / Pladurista",
