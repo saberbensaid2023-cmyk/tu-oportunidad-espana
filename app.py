@@ -355,7 +355,7 @@ def specialist_reply(incoming):
         return (body, None)
 
     # Guided immigration intake.
-    if any(w in low for w in ("renovar mi tie", "renovar residencia", "renovacion de residencia", "renovación de residencia", "arraigo", "modificar a cuenta propia", "modificacion cuenta propia", "huellas", "cita de extranjeria", "تجديد الإقامة", "بصمات")):
+    if any(w in low for w in ("renovar mi tie", "renovar mi residencia", "renovar residencia", "renovacion de residencia", "renovación de residencia", "arraigo", "modificar a cuenta propia", "modificacion cuenta propia", "huellas", "cita de extranjeria", "تجديد الإقامة", "بصمات")):
         return ("🪪 VAMOS A IDENTIFICAR TU TRÁMITE\n\n"
                 "Para orientarte sin confundir procedimientos, escribe:\n"
                 "1) Tipo de tarjeta/autorización que tienes (nombre exacto si lo sabes).\n"
