@@ -173,6 +173,10 @@ def keyboard():
          {"text": "🧰 Herramientas", "callback_data": "servicio_herramientas"}],
         [{"text": "💡 Consejo", "callback_data": "consejo"},
          {"text": "🧭 Guías", "callback_data": "guias"}],
+        [{"text": "📰 Noticias oficiales", "callback_data": "noticias"},
+         {"text": "🎓 Estudios y becas", "callback_data": "estudios"}],
+        [{"text": "📚 Recursos de extranjería", "callback_data": "residencia"},
+         {"text": "💶 Ayudas detalladas", "callback_data": "ayudas"}],
         [{"text": "📢 Compartir", "url": "https://t.me/share/url?url=https%3A%2F%2Ft.me%2FTuOportunidadES_bot&text=Un%20asistente%20pr%C3%A1ctico%20para%20vivir%20y%20trabajar%20en%20Espa%C3%B1a."}]
     ]
     return {"inline_keyboard": rows}
