@@ -299,7 +299,7 @@ def specialist_reply(incoming):
         for line in value.splitlines():
             if ":" in line:
                 key, val = line.split(":", 1)
-                key = key.strip(" •-\\t").lower()
+                key = key.strip(" •-\t").lower()
                 val = val.strip()
                 if val:
                     fields[key] = val
@@ -316,7 +316,7 @@ def specialist_reply(incoming):
             if fields.get(key):
                 lines.extend([label, fields[key], ""])
         lines.append("Revisa los datos y añade tú mismo nombre, teléfono y correo antes de enviarlo.")
-        return ("\\n".join(lines)[:3800], None)
+        return ("\n".join(lines)[:3800], None)
 
     # CV assistant: provide a copyable data template and explain what not to send.
     if any(w in low for w in ("hacer cv", "crear cv", "preparar cv", "mi curriculum", "mi currículum", "quiero un cv", "سيرة ذاتية", "cv")):
