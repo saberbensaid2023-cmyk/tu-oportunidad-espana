@@ -1,10 +1,11 @@
 import os
 import unittest
 from unittest.mock import patch
-import app as app_module
 
 os.environ.setdefault("TELEGRAM_INFO_BOT_TOKEN", "test-token")
 os.environ.setdefault("TELEGRAM_WEBHOOK_SECRET", "")
+
+import app as app_module
 
 from app import classify_message, specialist_reply, filter_family_jobs, family_provinces_keyboard, profession_keyboard
 
