@@ -626,9 +626,9 @@ def telegram_webhook():
                     [{"text": "🏠 Menú principal", "callback_data": "menu"}]
                 ]}
             elif data == "provincia":
-                text = ("📍 BUSCAR TRABAJO POR PROVINCIA\\n\\n"
+                text = ("📍 BUSCAR TRABAJO POR PROVINCIA\n\n"
                         "Elige la provincia (Provincia). Por ejemplo, Huelva es una provincia; "
-                        "Moguer, Lepe e Isla Cristina son municipios de esa provincia.\\n\\n"
+                        "Moguer, Lepe e Isla Cristina son municipios de esa provincia.\n\n"
                         "El bot buscará anuncios actuales de EURES para esa provincia y te ofrecerá buscadores oficiales adicionales.")
                 markup = provinces_keyboard()
             elif data.startswith("prov_"):
