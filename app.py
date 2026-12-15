@@ -175,8 +175,7 @@ PROVINCIAS = [
     "La Rioja", "Las Palmas", "León", "Lleida", "Lugo", "Madrid", "Málaga",
     "Murcia", "Navarra", "Ourense", "Palencia", "Pontevedra", "Salamanca",
     "Santa Cruz de Tenerife", "Segovia", "Sevilla", "Soria", "Tarragona",
-    "Teruel", "Toledo", "Valencia", "Valladolid", "Zamora", "Zaragoza",
-    "Ceuta", "Melilla"
+    "Teruel", "Toledo", "Valencia", "Valladolid", "Zamora", "Zaragoza"
 ]
 
 def provinces_keyboard():
