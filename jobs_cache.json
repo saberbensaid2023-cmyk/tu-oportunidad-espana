@@ -1,7 +1,134 @@
 {
-  "updated_at": null,
-  "max_age_days": 45,
+  "updated_at": "2026-12-15T11:15:26.999595+00:00",
+  "max_age_days": 30,
+  "source_count": 25,
+  "successful_sources": 0,
   "jobs": [],
-  "source_errors": [],
-  "note": "El primer refresco automatico esta pendiente."
+  "source_errors": [
+    {
+      "sector": "Almacenes y logística",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Arquitectura y diseño",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Administración",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Comunicación y cultura",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Comercial y ventas",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Conductores y transporte",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Construcción",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Aprendices y primer empleo",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Derecho y ciencias sociales",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Agricultura y alimentación",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Directivos",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Dependientes y comercio",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Peluquería y estética",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Metal y mecánica",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Fábricas e industria",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Electricidad y energía",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Ofertas para primer empleo",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Informática y telecomunicaciones",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Vigilancia y servicios",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Salud y deporte",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Educación y servicios sociales",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Hostelería y turismo",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Ingeniería y calidad",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Limpieza y cuidados",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    },
+    {
+      "sector": "Ofertas para personas con discapacidad",
+      "error": "URLError",
+      "detail": "<urlopen error timed out>"
+    }
+  ]
 }
