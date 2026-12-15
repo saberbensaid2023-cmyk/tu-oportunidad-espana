@@ -603,6 +603,13 @@ def format_job_results(jobs, heading, payload):
     if errors:
         lines.append("Algunos canales no respondieron; la búsqueda puede estar incompleta.")
     lines.append("Los anuncios sin plazo final explícito deben comprobarse en la web original.")
+    if "Huelva" in heading or "Andalucía" in heading:
+        lines.extend([
+            "",
+            "📍 Más ofertas oficiales de Andalucía (SAE):",
+            "https://saempleo.es/ags/candidaturas/lista-ofertas-publicas/lista",
+            "Para inscribirte en ofertas del SAE puede ser necesario tener activa tu demanda de servicios de empleo."
+        ])
     return "\n".join(lines)[:3900]
 
 def fetch_province_jobs(province):
