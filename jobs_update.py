@@ -173,12 +173,24 @@ def main():
                         jobs.append(job)
             except Exception as exc:
                 errors.append({"sector": sector, "error": type(exc).__name__, "detail": str(exc)[:180]})
-    payload = {
-        "updated_at": now.isoformat(), "max_age_days": MAX_AGE_DAYS,
-        "source_count": len(FEEDS), "successful_sources": len(FEEDS) - len(errors),
-        "jobs": sorted(jobs, key=lambda x: x.get("published") or "", reverse=True),
-        "source_errors": errors
-    }
+    if len(errors) == len(FEEDS) and OUT.exists():
+        try:
+            previous = json.loads(OUT.read_text(encoding="utf-8"))
+            payload = previous if isinstance(previous, dict) else {}
+        except Exception:
+            payload = {}
+        payload["last_attempt_at"] = now.isoformat()
+        payload["source_count"] = len(FEEDS)
+        payload["successful_sources"] = 0
+        payload["source_errors"] = errors
+        payload["warning"] = "No se pudo actualizar ninguna fuente; se conserva la última descarga válida."
+    else:
+        payload = {
+            "updated_at": now.isoformat(), "max_age_days": MAX_AGE_DAYS,
+            "source_count": len(FEEDS), "successful_sources": len(FEEDS) - len(errors),
+            "jobs": sorted(jobs, key=lambda x: x.get("published") or "", reverse=True),
+            "source_errors": errors
+        }
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Sources OK: {len(FEEDS)-len(errors)}/{len(FEEDS)}; recent listings: {len(jobs)}; failed sources: {len(errors)}")
     for error in errors:
