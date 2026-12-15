@@ -378,8 +378,7 @@ def fetch_text_jobs(incoming):
     terms = [t for t in re.findall(r"[a-záéíóúüñ]{4,}", value) if t not in ignored and t not in {p.lower() for p in PROVINCIAS}]
     if terms:
         matched = [j for j in jobs if any(t in (j.get("title", "") + " " + j.get("description", "") + " " + j.get("sector", "")).lower() for t in terms)]
-        if matched:
-            jobs = matched
+        jobs = matched
     jobs.sort(key=lambda x: x.get("published") or "", reverse=True)
     heading = "🔎 RESULTADOS DE EMPLEO" + (" — " + province if province else "")
     return format_job_results(jobs, heading, payload)
