@@ -172,7 +172,7 @@ def main():
                         seen.add(key)
                         jobs.append(job)
             except Exception as exc:
-                errors.append({"sector": sector, "error": type(exc).__name__})
+                errors.append({"sector": sector, "error": type(exc).__name__, "detail": str(exc)[:180]})
     payload = {
         "updated_at": now.isoformat(), "max_age_days": MAX_AGE_DAYS,
         "source_count": len(FEEDS), "successful_sources": len(FEEDS) - len(errors),
@@ -181,6 +181,8 @@ def main():
     }
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Sources OK: {len(FEEDS)-len(errors)}/{len(FEEDS)}; recent listings: {len(jobs)}; failed sources: {len(errors)}")
+    for error in errors:
+        print("SOURCE ERROR " + error["sector"] + ": " + error.get("error", "") + " " + error.get("detail", ""))
 
 if __name__ == "__main__":
     main()
