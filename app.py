@@ -175,8 +175,35 @@ def filter_family_jobs(jobs, family_index, province=None):
     for job in jobs:
         if province and province not in job.get("province_hits", []):
             continue
-        searchable = normalize_search_text(" ".join((job.get("title", ""), job.get("description", ""), job.get("sector", ""))))
-        if any(term in searchable for term in terms):
+        title = normalize_search_text(job.get("title", ""))
+        description = normalize_search_text(job.get("description", ""))
+        if family_index == 4:
+            # For agriculture/food, generic words such as "campo", "fruta" or
+            # "alimentación" in an unrelated description caused false positives.
+            # Match clear job titles, or specific agricultural/food-production tasks.
+            title_terms = [
+                "agricola", "agricultura", "peon", "recolector", "tractorista",
+                "manipulador de alimentos", "jardinero", "fruta", "frutas",
+                "clasificador de frutas", "industria de la alimentacion",
+                "industria alimentaria", "industria carnica", "operario alimentario",
+                "peon de la industria", "tecnico agricola", "asesor agricola",
+                "encargado agricola", "trabajador agricola", "cultivador"
+            ]
+            description_terms = [
+                "recoleccion de fresas", "recoleccion de fruta", "labores agricolas",
+                "trabajos agricolas", "maquinaria agricola", "cultivo y laboreo",
+                "tecnicas de cultivo", "cuaderno de campo", "productos fitosanitarios",
+                "industria carnica", "industria alimentaria", "manipulacion de productos carnicos",
+                "manipulacion de alimentos", "envasado de alimentos",
+                "produccion de alimentos", "operaciones de produccion alimentaria"
+            ]
+            relevant = any(term in title for term in title_terms) or any(
+                term in description for term in description_terms
+            )
+        else:
+            searchable = normalize_search_text(" ".join((job.get("title", ""), job.get("description", ""), job.get("sector", ""))))
+            relevant = any(term in searchable for term in terms)
+        if relevant:
             selected.append(job)
     selected.sort(key=lambda item: item.get("published") or "", reverse=True)
     return selected
