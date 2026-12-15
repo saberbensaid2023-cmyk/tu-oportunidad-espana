@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 import requests
+from jobs_update import PROVINCES as PROVINCE_ALIASES
 from flask import Flask, request, jsonify
 
 logging.basicConfig(level=logging.INFO)
@@ -613,7 +614,13 @@ def fetch_province_jobs(province):
 def fetch_text_jobs(incoming):
     payload = load_job_cache()
     value = (incoming or "").lower()
-    province = next((p for p in PROVINCIAS if p.lower() in value), None)
+    normalized_value = " " + normalize_search_text(value) + " "
+    province = next((p for p in PROVINCIAS
+                     if " " + normalize_search_text(p) + " " in normalized_value), None)
+    if not province:
+        province = next((name for name, aliases in PROVINCE_ALIASES.items()
+                         if any(" " + normalize_search_text(alias) + " " in normalized_value
+                                for alias in aliases)), None)
     arabic_places = {
         "Huelva": ("هويلفا", "ويلبا", "ويلفا", "موغير", "ليبي", "أيّامونتي", "ايامونتي", "إيسلا كريستينا"),
         "Cádiz": ("قادس", "كاديز", "خيريث"),
@@ -638,8 +645,14 @@ def fetch_text_jobs(incoming):
     jobs = list(payload.get("jobs", []))
     if province:
         jobs = [job for job in jobs if province in job.get("province_hits", [])]
+    place_words = {
+        word for aliases in PROVINCE_ALIASES.values()
+        for alias in aliases for word in normalize_search_text(alias).split()
+    }
     ignored = {"busco", "buscar", "trabajo", "empleo", "oferta", "ofertas", "quiero", "necesito", "para", "cerca", "the", "job"}
-    terms = [t for t in re.findall(r"[a-záéíóúüñ]{4,}", value) if t not in ignored and t not in {p.lower() for p in PROVINCIAS}]
+    terms = [t for t in re.findall(r"[a-záéíóúüñ]{4,}", normalize_search_text(value))
+             if t not in ignored and t not in place_words
+             and t not in {normalize_search_text(p) for p in PROVINCIAS}]
     agriculture_requested = any(term in value for term in (
         "زراعة", "فلاحة", "زراعي", "فلاحي", "عامل فلاحي", "جني الفراولة",
         "جمع الفراولة", "recoleccion", "recolección", "agricultura", "agricola",
