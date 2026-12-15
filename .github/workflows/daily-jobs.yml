@@ -6,7 +6,7 @@ on:
       - "jobs_update.py"
       - ".github/workflows/daily-jobs.yml"
   schedule:
-    - cron: "15 6 * * *"
+    - cron: "15 0,6,12,18 * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - name: Checkout
         uses: actions/checkout@v4
