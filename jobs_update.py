@@ -117,7 +117,7 @@ PROVINCES = {
 def fetch_eures_region(code, region_name):
     endpoint = 'https://europa.eu/eures/api/jv-searchengine/public/jv-search/search'
     found = []
-    for page in range(1, 6):
+    for page in range(1, 11):
         body = {
             'resultsPerPage': 50, 'page': page, 'sortSearch': 'MOST_RECENT',
             'keywords': [], 'specificSearchCode': 'EVERYWHERE', 'publicationPeriod': 'LAST_MONTH',
