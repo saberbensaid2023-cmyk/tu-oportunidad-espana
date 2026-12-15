@@ -35,6 +35,15 @@ FEEDS = {
     "Ofertas para primer empleo": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Ofertas_PrimerEmpleo.xml",
     "Ofertas para personas con discapacidad": "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Ofertas_Discapacitados.xml",
 }
+EURES_REGIONS = {
+    "es11": "Galicia", "es12": "Asturias", "es13": "Cantabria",
+    "es21": "País Vasco", "es22": "Navarra", "es23": "La Rioja",
+    "es24": "Aragón", "es30": "Madrid", "es41": "Castilla y León",
+    "es42": "Castilla-La Mancha", "es43": "Extremadura",
+    "es51": "Cataluña", "es52": "Comunidad Valenciana",
+    "es53": "Illes Balears", "es61": "Andalucía", "es62": "Murcia",
+    "es63": "Canarias", "es64": "Ceuta y Melilla"
+}
 PROVINCES = {
     "Huelva": ["huelva", "moguer", "lepe", "ayamonte", "isla cristina", "alosno", "cartaya", "palos de la frontera", "trigueros", "bollullos par del condado", "rociana", "la palma del condado", "san juan del puerto", "punta umbria", "punta umbría", "aracena", "valverde del camino", "nerva", "cortegana"],
     "Sevilla": ["sevilla", "dos hermanas", "alcala de guadaira", "utrera", "carmona", "ecija", "mairena"],
@@ -222,6 +231,8 @@ def main():
     jobs, errors, seen = [], [], set()
     with ThreadPoolExecutor(max_workers=12) as pool:
         futures = {pool.submit(fetch_one, source): source[0] for source in FEEDS.items()}
+        for code, region_name in EURES_REGIONS.items():
+            futures[pool.submit(fetch_eures_region, code, region_name)] = "EURES " + region_name
         for future in as_completed(futures):
             sector = futures[future]
             try:
@@ -232,7 +243,7 @@ def main():
                         jobs.append(job)
             except Exception as exc:
                 errors.append({"sector": sector, "error": type(exc).__name__, "detail": str(exc)[:180]})
-    if len(errors) == len(FEEDS) and OUT.exists():
+    if len(errors) == len(FEEDS) + len(EURES_REGIONS) and OUT.exists():
         try:
             previous = json.loads(OUT.read_text(encoding="utf-8"))
             payload = previous if isinstance(previous, dict) else {}
@@ -246,12 +257,12 @@ def main():
     else:
         payload = {
             "updated_at": now.isoformat(), "max_age_days": MAX_AGE_DAYS,
-            "source_count": len(FEEDS), "successful_sources": len(FEEDS) - len(errors),
+            "source_count": len(FEEDS) + len(EURES_REGIONS), "successful_sources": len(FEEDS) + len(EURES_REGIONS) - len(errors),
             "jobs": sorted(jobs, key=lambda x: x.get("published") or "", reverse=True),
             "source_errors": errors
         }
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Sources OK: {len(FEEDS)-len(errors)}/{len(FEEDS)}; recent listings: {len(jobs)}; failed sources: {len(errors)}")
+    print(f"Sources OK: {len(FEEDS) + len(EURES_REGIONS)-len(errors)}/{len(FEEDS) + len(EURES_REGIONS)}; recent listings: {len(jobs)}; failed sources: {len(errors)}")
     for error in errors:
         print("SOURCE ERROR " + error["sector"] + ": " + error.get("error", "") + " " + error.get("detail", ""))
 
