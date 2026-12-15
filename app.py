@@ -85,6 +85,49 @@ JOB_FEEDS = {
     "job_build": ("🏗️ Construcción", "https://bnde.sistemanacionalempleo.es/es/portaltrabaja/resources/rss/Construccion.xml"),
 }
 
+AYUDA_DETAILS = {
+    "ayuda_imv": (
+        "🏠 Ingreso Mínimo Vital (IMV)",
+        "¿Quién puede tener derecho?\n"
+        "• Tener residencia legal y efectiva en España durante, al menos, el año anterior (hay excepciones).\n"
+        "• Tener ingresos y patrimonio por debajo de los límites aplicables. Se valoran también los ingresos de la unidad de convivencia.\n"
+        "• Si solicitas como unidad de convivencia, normalmente debe llevar constituida al menos 6 meses.\n"
+        "• Si vives solo, la regla general es tener 23 años o más, con excepciones.\n\n"
+        "¿Cuánto se cobra? En 2026, la renta garantizada de referencia para una persona sola es 733,60 €/mes. No significa que todo el mundo cobre esa cantidad: normalmente se calcula la diferencia entre esa renta garantizada y los ingresos computables.\n\n"
+        "Prepara: NIE/TIE o documento identificativo, padrón, datos de las personas que conviven contigo, justificantes de ingresos y patrimonio y cuenta bancaria. La Seguridad Social puede pedir documentos adicionales.\n\n"
+        "Comprueba tu caso y calcula la posible cuantía en el simulador oficial antes de solicitar."
+    ),
+    "ayuda_sepe": (
+        "💼 Paro y subsidios del SEPE",
+        "Puedes tener derecho a una prestación o subsidio según cómo terminó tu trabajo, cuánto has cotizado y tus ingresos.\n\n"
+        "Antes de solicitar, comprueba:\n"
+        "• Si has cotizado lo suficiente para la prestación contributiva.\n"
+        "• Si has agotado el paro o estás en alguno de los supuestos que permiten un subsidio.\n"
+        "• Si cumples el requisito de rentas o, cuando corresponda, responsabilidades familiares.\n"
+        "• Los plazos de inscripción como demandante de empleo y de solicitud.\n\n"
+        "Ten a mano DNI/NIE, vida laboral, datos bancarios y documentación familiar si procede. No todas las bajas o finales de contrato dan derecho automáticamente a cobrar."
+    ),
+    "ayuda_becas": (
+        "🎓 Becas y ayudas al estudio",
+        "Para saber si puedes pedir una beca, revisa:\n"
+        "• Qué estudios vas a realizar y si están incluidos en la convocatoria.\n"
+        "• Los requisitos académicos y de matrícula.\n"
+        "• Los ingresos y el patrimonio de la unidad familiar del año que indique la convocatoria.\n"
+        "• El plazo exacto y los documentos que exige.\n\n"
+        "Prepara identificación, datos académicos, información familiar y económica. Cada convocatoria tiene sus propias condiciones; no basta con tener pocos ingresos."
+    ),
+    "ayuda_general": (
+        "📋 Otras ayudas públicas",
+        "Las ayudas pueden ser estatales, autonómicas o municipales. Para encontrar una adecuada, comprueba:\n"
+        "• Dónde resides y qué administración convoca la ayuda.\n"
+        "• Edad, situación laboral y familiar exigidas.\n"
+        "• Ingresos, patrimonio y posibles límites de renta.\n"
+        "• Fecha de apertura y cierre de solicitudes.\n"
+        "• Si exige empadronamiento, residencia legal u otros documentos.\n\n"
+        "No pagues a intermediarios por una solicitud que puedes presentar ante la administración. La concesión depende de cumplir todos los requisitos y de la convocatoria."
+    )
+}
+
 def keyboard():
     labels = [("ayudas", "💶 Ayudas y subvenciones"), ("noticias", "📰 Noticias de España"),
               ("empleo", "💼 Ofertas de empleo"), ("residencia", "🪪 Extranjería y residencia"),
@@ -176,6 +219,34 @@ def telegram_webhook():
             if data == "menu":
                 text = "🇪🇸 Tu Oportunidad España\n\nElige una sección:"
                 markup = keyboard()
+            elif data == "ayudas":
+                text = "💶 Ayudas y subvenciones\n\n¿Qué necesitas consultar? Elige una opción para ver quién puede solicitarla, los requisitos básicos y dónde comprobar tu caso."
+                markup = {"inline_keyboard": [
+                    [{"text": "🏠 Ingreso Mínimo Vital", "callback_data": "ayuda_imv"}],
+                    [{"text": "💼 Paro y subsidios SEPE", "callback_data": "ayuda_sepe"}],
+                    [{"text": "🎓 Becas de estudio", "callback_data": "ayuda_becas"}],
+                    [{"text": "📋 Otras ayudas públicas", "callback_data": "ayuda_general"}],
+                    [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                ]}
+            elif data in AYUDA_DETAILS:
+                title, body = AYUDA_DETAILS[data]
+                text = title + "\n\n" + body
+                if data == "ayuda_imv":
+                    links = [
+                        [{"text": "🧮 Simulador y solicitud oficial IMV", "url": "https://imv.seg-social.es/"}],
+                        [{"text": "📄 Requisitos oficiales", "url": "https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/PrestacionesPensionesTrabajadores/65850d68-8d06-4645-bde7-05374ee42ac7/serviciossobreimv"}]
+                    ]
+                elif data == "ayuda_sepe":
+                    links = [[{"text": "🔎 Prestaciones y subsidios SEPE", "url": "https://www.sepe.es/"}]]
+                elif data == "ayuda_becas":
+                    links = [[{"text": "🎓 Portal oficial de becas", "url": "https://www.becaseducacion.gob.es/"}]]
+                else:
+                    links = [[{"text": "🔎 Buscador oficial de ayudas", "url": "https://administracion.gob.es/pagFront/empleoBecas/ayudasSubvenciones.htm"}],
+                             [{"text": "🇦🇩 Ayudas de la Junta de Andalucía", "url": "https://www.juntadeandalucia.es/servicios.html"}]]
+                markup = {"inline_keyboard": links + [
+                    [{"text": "⬅️ Volver a ayudas", "callback_data": "ayudas"}],
+                    [{"text": "🏠 Menú principal", "callback_data": "menu"}]
+                ]}
             elif data == "empleo":
                 text = SECTIONS["empleo"][0] + "\n\n" + SECTIONS["empleo"][1]
                 markup = jobs_keyboard()
