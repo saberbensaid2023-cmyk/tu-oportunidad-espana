@@ -146,6 +146,40 @@ JOB_FAMILIES = [
     ]),
 ]
 
+FAMILY_SEARCH_TERMS = {
+    0: ["albañil", "peon de obra", "peón de obra", "encofrador", "ferrallista", "yesero", "pladur", "pintor", "alicatador", "solador", "fontanero", "construccion", "construcción"],
+    1: ["electricista", "placas solares", "fotovolta", "mantenimiento electrico", "mantenimiento eléctrico", "telecomunicaciones", "climatizacion", "climatización", "frigorista"],
+    2: ["mecanico", "mecánico", "electromecanico", "electromecánico", "soldador", "tornero", "fresador", "cnc", "operario produccion", "operario de producción", "montador industrial"],
+    3: ["conductor", "repartidor", "carretillero", "mozo de almacen", "mozo de almacén", "preparador pedidos", "logistica", "logística", "transportista"],
+    4: ["agricola", "agrícola", "agricultura", "peon agricola", "peón agrícola", "recolector", "tractorista", "manipulador alimentos", "jardinero", "fruta", "campo"],
+    5: ["camarero", "cocinero", "ayudante cocina", "recepcionista", "dependiente", "cajero", "atencion al cliente", "atención al cliente", "hosteleria", "hostelería"],
+    6: ["limpieza", "limpiador", "personal de limpieza", "cristalero", "conserje", "cuidador", "auxiliar ayuda domicilio", "ayuda a domicilio", "lavanderia", "lavandería", "lavandero"],
+    7: ["administrativo", "contable", "comercial", "informatico", "informático", "soporte tecnico", "soporte técnico", "diseñador", "tecnico de redes", "técnico de redes"],
+    8: ["auxiliar enfermeria", "auxiliar de enfermería", "celador", "sociosanitario", "monitor", "educador infantil", "profesor", "formador", "docente"]
+}
+
+def filter_family_jobs(jobs, family_index, province=None):
+    """Filter cached vacancies by profession family and optionally by province."""
+    terms = FAMILY_SEARCH_TERMS.get(family_index)
+    if not terms:
+        return []
+    selected = []
+    for job in jobs:
+        if province and province not in job.get("province_hits", []):
+            continue
+        searchable = " ".join((job.get("title", ""), job.get("description", ""), job.get("sector", ""))).lower()
+        if any(term in searchable for term in terms):
+            selected.append(job)
+    selected.sort(key=lambda item: item.get("published") or "", reverse=True)
+    return selected
+
+def fetch_family_jobs(family_index, province=None):
+    family, _ = JOB_FAMILIES[family_index]
+    payload = load_job_cache()
+    jobs = filter_family_jobs(payload.get("jobs", []), family_index, province)
+    heading = "🔎 OFERTAS — " + family + (" — " + province if province else " — toda España")
+    return format_job_results(jobs, heading, payload)
+
 def profession_keyboard():
     rows = [
         [{"text": "🏗️ Construcción y obras", "callback_data": "familia_0"}],
@@ -838,12 +872,11 @@ def telegram_webhook():
                 try:
                     idx = int(data.split("_", 1)[1])
                     family, occupations = JOB_FAMILIES[idx]
-                    text = family + "\n\n" + "\n".join("• " + occupation for occupation in occupations)
-                    text += "\n\nEscribe el oficio que buscas y el municipio o provincia. Ejemplo: «electricista industrial en Huelva».\n"
-                    text += "Te mostraremos ofertas verificables cuando la fuente esté disponible; esta lista sirve para explorar profesiones, no afirma que todas tengan vacantes ahora."
+                    text = fetch_family_jobs(idx)
+                    text += "\n\nProfesiones de esta familia: " + ", ".join(occupations[:6]) + "."
                     markup = {"inline_keyboard": [
-                        [{"text": "🔎 Consultar ofertas por sector", "callback_data": "empleo_feeds"}],
-                        [{"text": "⬅️ Volver a profesiones", "callback_data": "empleo"}],
+                        [{"text": "📍 Filtrar por provincia", "callback_data": "provincia"}],
+                        [{"text": "🔎 Buscar otra profesión", "callback_data": "empleo"}],
                         [{"text": "🏠 Menú principal", "callback_data": "menu"}]
                     ]}
                 except (ValueError, IndexError):

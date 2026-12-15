@@ -4,7 +4,7 @@ import unittest
 os.environ.setdefault("TELEGRAM_INFO_BOT_TOKEN", "test-token")
 os.environ.setdefault("TELEGRAM_WEBHOOK_SECRET", "")
 
-from app import classify_message, specialist_reply
+from app import classify_message, specialist_reply, filter_family_jobs
 
 
 class AssistantToolTests(unittest.TestCase):
@@ -13,6 +13,15 @@ class AssistantToolTests(unittest.TestCase):
         self.assertIsNotNone(result, f"No respondió a: {message}")
         return result[0]
 
+    def test_profession_family_filters_cached_jobs_and_province(self):
+        jobs = [
+            {"title": "Peón agrícola", "description": "Recolección de fresas", "province_hits": ["Huelva"], "published": "2026-12-10"},
+            {"title": "Electricista industrial", "description": "Mantenimiento", "province_hits": ["Sevilla"], "published": "2026-12-11"},
+            {"title": "Limpiador de oficinas", "description": "Limpieza", "province_hits": ["Huelva"], "published": "2026-12-09"},
+        ]
+        self.assertEqual([j["title"] for j in filter_family_jobs(jobs, 4)], ["Peón agrícola"])
+        self.assertEqual([j["title"] for j in filter_family_jobs(jobs, 6, "Huelva")], ["Limpiador de oficinas"])
+        self.assertEqual(filter_family_jobs(jobs, 99), [])
     def test_arabic_job_intent_is_classified(self):
         self.assertEqual(classify_message("أبحث عن وظيفة في هويلفا"), "servicio_trabajo")
 
