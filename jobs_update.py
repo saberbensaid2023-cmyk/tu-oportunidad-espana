@@ -209,16 +209,16 @@ def fetch_one(source):
     last_error = None
     # Public employment RSS endpoints can be slow or intermittently unavailable.
     # Retry with a short backoff instead of marking a source failed after one timeout.
-    for attempt in range(3):
+    for attempt in range(2):
         try:
-            with urlopen(req, timeout=18) as response:
+            with urlopen(req, timeout=12) as response:
                 root = ET.fromstring(response.read())
             last_error = None
             break
         except Exception as exc:
             last_error = exc
-            if attempt < 2:
-                time.sleep(1 + attempt * 2)
+            if attempt < 1:
+                time.sleep(2)
     if last_error:
         raise last_error
     items = root.findall(".//item") or root.findall(".//{*}entry")
@@ -309,10 +309,15 @@ def main():
         except Exception:
             previous = {}
     jobs, errors, seen = [], [], set()
-    with ThreadPoolExecutor(max_workers=12) as pool:
-        futures = {pool.submit(fetch_one, source): source[0] for source in FEEDS.items()}
+    # Keep the 25 RSS requests to the same employment host at low concurrency,
+    # while EURES uses its own pool. This avoids a burst of simultaneous requests
+    # overwhelming one source and prevents slow RSS feeds from blocking EURES.
+    with ThreadPoolExecutor(max_workers=4) as rss_pool, ThreadPoolExecutor(max_workers=8) as eures_pool:
+        futures = {}
+        for source in FEEDS.items():
+            futures[rss_pool.submit(fetch_one, source)] = source[0]
         for code, region_name in EURES_REGIONS.items():
-            futures[pool.submit(fetch_eures_region, code, region_name)] = "EURES " + region_name
+            futures[eures_pool.submit(fetch_eures_region, code, region_name)] = "EURES " + region_name
         for future in as_completed(futures):
             sector = futures[future]
             try:
