@@ -29,6 +29,20 @@ class EmploymentCacheTests(unittest.TestCase):
         self.assertEqual(payload["jobs"], self.previous["jobs"])
         self.assertEqual(payload["successful_sources"], 0)
 
+    def test_rss_host_probe_reports_shared_host_timeout(self):
+        with patch("jobs_update.urlopen", side_effect=TimeoutError("host timed out")) as request, patch("jobs_update.time.sleep"):
+            error = __import__("jobs_update").probe_rss_host()
+        self.assertIn("TimeoutError", error)
+        self.assertIn("host timed out", error)
+        self.assertEqual(request.call_count, 2)
+
+    def test_rss_host_probe_accepts_reachable_feed(self):
+        response = BytesIO(b"<rss><channel></channel></rss>")
+        with patch("jobs_update.urlopen", return_value=response) as request:
+            error = __import__("jobs_update").probe_rss_host()
+        self.assertEqual(error, "")
+        self.assertEqual(request.call_count, 1)
+
     def test_rss_source_retries_after_temporary_timeout(self):
         xml = b"""<rss><channel><item><title>Peon agricola en Huelva</title><description>Recoleccion de fresas</description><link>https://empleo.example/oferta/1</link></item></channel></rss>"""
         with patch("jobs_update.urlopen", side_effect=[TimeoutError("temporary timeout"), BytesIO(xml)]) as request, patch("jobs_update.time.sleep"):
