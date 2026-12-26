@@ -55,6 +55,8 @@ class EmploymentCacheTests(unittest.TestCase):
         self.assertEqual(jobs[0]["sector"], "EURES — España (búsqueda nacional)")
         body = json.loads(request.call_args.args[0].data.decode("utf-8"))
         self.assertEqual(body["locationCodes"], ["es"])
+        self.assertEqual(body["keywords"], [])
+        self.assertNotIn("specificSearchCode", body)
 
     def test_partial_refresh_retains_jobs_from_failed_sector(self):
         previous = {
