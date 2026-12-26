@@ -21,7 +21,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Check Python syntax
-        run: python -m py_compile app.py jobs_update.py
+        run: python -m py_compile app.py jobs_update.py test_jobs_update.py
+      - name: Test employment collector
+        run: python -m unittest -v test_jobs_update
       - name: Restore last published cache
         run: |
           if git ls-remote --exit-code --heads origin jobs-cache >/dev/null 2>&1; then

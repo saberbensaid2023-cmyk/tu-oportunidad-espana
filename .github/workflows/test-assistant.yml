@@ -8,6 +8,14 @@ on:
       - "jobs_update.py"
       - "test_jobs_update.py"
       - ".github/workflows/test-assistant.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app.py"
+      - "test_assistant.py"
+      - "jobs_update.py"
+      - "test_jobs_update.py"
+      - ".github/workflows/test-assistant.yml"
   workflow_dispatch:
 permissions:
   contents: read

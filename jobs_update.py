@@ -7,6 +7,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 import time
 
 FEEDS = {
@@ -123,7 +124,7 @@ def fetch_eures_region(code, region_name):
     for page in range(1, 11):
         body = {
             'resultsPerPage': 50, 'page': page, 'sortSearch': 'MOST_RECENT',
-            'keywords': [], 'specificSearchCode': 'EVERYWHERE', 'publicationPeriod': None,
+            'keywords': [], 'publicationPeriod': None,
             'occupationUris': [], 'skillUris': [], 'requiredExperienceCodes': [],
             'positionScheduleCodes': [], 'sectorCodes': [], 'educationAndQualificationLevelCodes': [],
             'positionOfferingCodes': [], 'locationCodes': [code], 'euresFlagCodes': [],
@@ -141,6 +142,16 @@ def fetch_eures_region(code, region_name):
                     data = json.loads(response.read().decode('utf-8'))
                 last_error = None
                 break
+            except HTTPError as exc:
+                body = exc.read().decode('utf-8', errors='replace').strip()
+                detail = f"HTTP {exc.code}"
+                if body:
+                    detail += f": {body[:300]}"
+                last_error = RuntimeError(detail)
+                # A malformed request (4xx other than rate limiting) will not
+                # become valid by retrying the same payload.
+                if 400 <= exc.code < 500 and exc.code != 429:
+                    raise last_error from exc
             except Exception as exc:
                 last_error = exc
         if last_error:
