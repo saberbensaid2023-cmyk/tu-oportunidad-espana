@@ -212,6 +212,32 @@ def parse_date(value):
     except Exception:
         return None
 
+def probe_rss_host():
+    """Check the shared official RSS host once before launching 25 identical network waits."""
+    sector, url = next(iter(FEEDS.items()))
+    req = Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (compatible; TuOportunidadEspana/1.1)",
+        "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
+        "Cache-Control": "no-cache"
+    })
+    last_error = None
+    for attempt in range(2):
+        try:
+            with urlopen(req, timeout=12) as response:
+                response.read(64)
+            return ""
+        except HTTPError as exc:
+            # A 4xx response proves DNS/TLS/HTTP connectivity; let individual feeds report their own status.
+            if 400 <= exc.code < 500 and exc.code != 429:
+                return ""
+            last_error = exc
+        except Exception as exc:
+            last_error = exc
+        if attempt < 1:
+            time.sleep(2)
+    return type(last_error).__name__ + ": " + str(last_error)[:140]
+
+
 def fetch_one(source):
     sector, url = source
     now = datetime.now(timezone.utc)
@@ -320,13 +346,19 @@ def main():
         except Exception:
             previous = {}
     jobs, errors, seen = [], [], set()
-    # Keep the 25 RSS requests to the same employment host at low concurrency,
-    # while EURES uses its own pool. This avoids a burst of simultaneous requests
-    # overwhelming one source and prevents slow RSS feeds from blocking EURES.
+    # All 25 official RSS categories share one host. Probe it once first: when DNS,
+    # TLS or the host is down, avoid 25 redundant timeouts and retain each category's
+    # previous listings. EURES remains independent and continues refreshing.
+    rss_host_error = probe_rss_host()
+    if rss_host_error:
+        print("RSS_HOST_PREFLIGHT_FAILED: " + rss_host_error)
+        for sector in FEEDS:
+            errors.append({"sector": sector, "error": "RSSHostUnavailable", "detail": rss_host_error[:180]})
     with ThreadPoolExecutor(max_workers=4) as rss_pool, ThreadPoolExecutor(max_workers=8) as eures_pool:
         futures = {}
-        for source in FEEDS.items():
-            futures[rss_pool.submit(fetch_one, source)] = source[0]
+        if not rss_host_error:
+            for source in FEEDS.items():
+                futures[rss_pool.submit(fetch_one, source)] = source[0]
         for code, region_name in EURES_REGIONS.items():
             futures[eures_pool.submit(fetch_eures_region, code, region_name)] = "EURES " + region_name
         for future in as_completed(futures):
