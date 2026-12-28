@@ -166,7 +166,14 @@ def fetch_eures_region(code, region_name):
             if not title or not vid:
                 continue
             created = item.get('creationDate')
-            published = datetime.fromtimestamp(created / 1000, tz=timezone.utc) if created else None
+            try:
+                published = datetime.fromtimestamp(float(created) / 1000, tz=timezone.utc) if created else None
+            except (TypeError, ValueError, OverflowError, OSError):
+                published = None
+            # Keep the EURES cache aligned with the 30-day freshness policy used by RSS.
+            # An undated listing cannot be verified as current, so do not present it as a fresh vacancy.
+            if not published or published < datetime.now(timezone.utc) - timedelta(days=MAX_AGE_DAYS):
+                continue
             locmap = item.get('locationMap') or {}
             codes = [str(c).upper() for vals in locmap.values() if isinstance(vals, list) for c in vals]
             provinces = sorted({NUTS3_PROVINCES[c] for c in codes if c in NUTS3_PROVINCES})
@@ -348,9 +355,9 @@ def main():
         except Exception:
             previous = {}
     jobs, errors, seen = [], [], set()
-    # All 25 official RSS categories share one host. Probe it once first: when DNS,
-    # TLS or the host is down, avoid 25 redundant timeouts and retain each category's
-    # previous listings. EURES remains independent and continues refreshing.
+    # The official RSS categories share a host, but individual feed paths can fail independently.
+    # Probe several representative categories before deciding the whole host is unavailable.
+    # Failed categories retain their last known listings; EURES refreshes independently.
     rss_host_error = probe_rss_host()
     if rss_host_error:
         print("RSS_HOST_PREFLIGHT_FAILED: " + rss_host_error)
