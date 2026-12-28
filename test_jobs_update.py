@@ -29,12 +29,19 @@ class EmploymentCacheTests(unittest.TestCase):
         self.assertEqual(payload["jobs"], self.previous["jobs"])
         self.assertEqual(payload["successful_sources"], 0)
 
-    def test_rss_host_probe_reports_shared_host_timeout(self):
-        with patch("jobs_update.urlopen", side_effect=TimeoutError("host timed out")) as request, patch("jobs_update.time.sleep"):
+    def test_rss_host_probe_checks_other_categories_after_one_feed_times_out(self):
+        response = BytesIO(b"<rss><channel></channel></rss>")
+        with patch("jobs_update.urlopen", side_effect=[TimeoutError("one category timed out"), response]) as request:
             error = __import__("jobs_update").probe_rss_host()
-        self.assertIn("TimeoutError", error)
-        self.assertIn("host timed out", error)
+        self.assertEqual(error, "")
         self.assertEqual(request.call_count, 2)
+
+    def test_rss_host_probe_reports_unavailable_only_after_all_representative_feeds_fail(self):
+        with patch("jobs_update.urlopen", side_effect=TimeoutError("host timed out")) as request:
+            error = __import__("jobs_update").probe_rss_host()
+        self.assertIn("All representative RSS feeds failed", error)
+        self.assertIn("TimeoutError", error)
+        self.assertEqual(request.call_count, 3)
 
     def test_rss_host_probe_accepts_reachable_feed(self):
         response = BytesIO(b"<rss><channel></channel></rss>")
