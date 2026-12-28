@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "jobs_update.py"
+      - "test_jobs_update.py"
       - ".github/workflows/daily-jobs.yml"
   schedule:
     - cron: "15 0,6,12,18 * * *"
