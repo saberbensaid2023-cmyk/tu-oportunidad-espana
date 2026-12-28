@@ -123,8 +123,8 @@ class EmploymentCacheTests(unittest.TestCase):
     def test_partial_refresh_retains_jobs_from_failed_sector(self):
         previous = {
             "jobs": [
-                {"title": "Peón agrícola", "url": "https://old.example/agri", "sector": "Agricultura y alimentación"},
-                {"title": "Electricista", "url": "https://old.example/electric", "sector": "Electricidad y energía"},
+                {"title": "Peón agrícola", "url": "https://old.example/agri", "sector": "Agricultura y alimentación", "published": "2026-12-14"},
+                {"title": "Electricista", "url": "https://old.example/electric", "sector": "Electricidad y energía", "published": "2026-12-14"},
             ]
         }
         fresh = [{"title": "Nuevo anuncio EURES", "url": "https://new.example/job", "sector": "EURES"}]
@@ -135,6 +135,52 @@ class EmploymentCacheTests(unittest.TestCase):
         self.assertNotIn("https://old.example/electric", urls)
         self.assertIn("https://new.example/job", urls)
         self.assertEqual(payload["retained_failed_source_jobs"], 1)
+
+    def test_partial_refresh_drops_stale_failed_sector_listing(self):
+        previous = {"jobs": [
+            {"title": "Oferta caducada por antigüedad", "url": "https://old.example/stale",
+             "sector": "Agricultura y alimentación", "published": "2026-11-01"},
+            {"title": "Oferta sin fecha verificable", "url": "https://old.example/undated",
+             "sector": "Agricultura y alimentación"},
+        ]}
+        fresh = [{"title": "Nuevo anuncio EURES", "url": "https://new.example/job",
+                  "sector": "EURES", "published": "2026-12-15"}]
+        errors = [{"sector": "Agricultura y alimentación", "error": "TimeoutError"}]
+        payload = build_cache_payload(fresh, errors, self.now, previous, source_count=2)
+        urls = {job["url"] for job in payload["jobs"]}
+        self.assertIn("https://new.example/job", urls)
+        self.assertNotIn("https://old.example/stale", urls)
+        self.assertNotIn("https://old.example/undated", urls)
+        self.assertEqual(payload["retained_failed_source_jobs"], 0)
+
+    def test_partial_refresh_keeps_old_failed_sector_listing_with_open_deadline(self):
+        previous = {"jobs": [
+            {"title": "Oferta antigua aún abierta", "url": "https://old.example/open",
+             "sector": "Agricultura y alimentación", "published": "2026-10-01",
+             "deadline": "2027-01-15T23:59:00+00:00"},
+        ]}
+        fresh = [{"title": "Nuevo anuncio EURES", "url": "https://new.example/job",
+                  "sector": "EURES", "published": "2026-12-15"}]
+        errors = [{"sector": "Agricultura y alimentación", "error": "TimeoutError"}]
+        payload = build_cache_payload(fresh, errors, self.now, previous, source_count=2)
+        self.assertIn("https://old.example/open", {job["url"] for job in payload["jobs"]})
+        self.assertEqual(payload["retained_failed_source_jobs"], 1)
+
+    def test_empty_refresh_ages_out_expired_and_unverifiable_previous_jobs(self):
+        previous = {"updated_at": "2026-11-01T10:00:00+00:00", "jobs": [
+            {"title": "Reciente", "url": "https://old.example/recent", "published": "2026-12-14"},
+            {"title": "Antiguo", "url": "https://old.example/stale", "published": "2026-10-01"},
+            {"title": "Sin fecha", "url": "https://old.example/undated"},
+            {"title": "Plazo vencido", "url": "https://old.example/expired",
+             "published": "2026-12-14", "deadline": "2026-12-01T00:00:00+00:00"},
+            {"title": "Antiguo con plazo abierto", "url": "https://old.example/open",
+             "published": "2026-10-01", "deadline": "2027-01-15T23:59:00+00:00"},
+        ]}
+        payload = build_cache_payload([], [], self.now, previous, source_count=44)
+        urls = {job["url"] for job in payload["jobs"]}
+        self.assertEqual(urls, {"https://old.example/recent", "https://old.example/open"})
+        self.assertEqual(payload["updated_at"], previous["updated_at"])
+        self.assertEqual(payload["retained_failed_source_jobs"], 2)
 
     def test_nonempty_refresh_replaces_cache(self):
         fresh = [{"title": "Electricista", "published": "2026-12-15"}]
