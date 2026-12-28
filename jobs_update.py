@@ -213,29 +213,31 @@ def parse_date(value):
         return None
 
 def probe_rss_host():
-    """Check the shared official RSS host once before launching 25 identical network waits."""
-    sector, url = next(iter(FEEDS.items()))
-    req = Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (compatible; TuOportunidadEspana/1.1)",
-        "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
-        "Cache-Control": "no-cache"
-    })
-    last_error = None
-    for attempt in range(2):
+    """Probe independent category feeds; one broken category must not disable all 25 RSS sources."""
+    probe_sectors = ("Construcción", "Agricultura y alimentación", "Hostelería y turismo")
+    errors = []
+    for sector in probe_sectors:
+        url = FEEDS.get(sector)
+        if not url:
+            continue
+        req = Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (compatible; TuOportunidadEspana/1.2)",
+            "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
+            "Cache-Control": "no-cache"
+        })
         try:
-            with urlopen(req, timeout=12) as response:
+            with urlopen(req, timeout=8) as response:
                 response.read(64)
             return ""
         except HTTPError as exc:
-            # A 4xx response proves DNS/TLS/HTTP connectivity; let individual feeds report their own status.
-            if 400 <= exc.code < 500 and exc.code != 429:
+            # Any HTTP response other than a server failure proves the host is reachable.
+            # Let each category report its own 4xx/429 response during the real fetch.
+            if exc.code < 500:
                 return ""
-            last_error = exc
+            errors.append(f"{sector}: HTTP {exc.code}")
         except Exception as exc:
-            last_error = exc
-        if attempt < 1:
-            time.sleep(2)
-    return type(last_error).__name__ + ": " + str(last_error)[:140]
+            errors.append(f"{sector}: {type(exc).__name__}: {str(exc)[:100]}")
+    return "All representative RSS feeds failed: " + "; ".join(errors)[:180]
 
 
 def fetch_one(source):
