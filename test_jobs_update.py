@@ -79,6 +79,33 @@ class EmploymentCacheTests(unittest.TestCase):
         self.assertEqual(body["keywords"], [])
         self.assertNotIn("specificSearchCode", body)
 
+    def test_eures_excludes_listings_older_than_freshness_window(self):
+        import json
+        from unittest.mock import MagicMock
+        old_timestamp = 1780000000000
+        payload = {"jvs": [
+            {"id": "OLD", "title": "Oferta antigua", "description": "", "creationDate": old_timestamp, "locationMap": {}},
+            {"id": "CURRENT", "title": "Oferta reciente", "description": "", "creationDate": 1797336000000, "locationMap": {}},
+        ]}
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps(payload).encode("utf-8")
+        with patch("jobs_update.urlopen", return_value=response):
+            jobs = fetch_eures_region("es", "España")
+        self.assertEqual([job["title"] for job in jobs], ["Oferta reciente"])
+
+    def test_eures_excludes_listings_without_a_verifiable_publication_date(self):
+        import json
+        from unittest.mock import MagicMock
+        payload = {"jvs": [
+            {"id": "UNDATED", "title": "Oferta sin fecha", "description": "", "locationMap": {}},
+            {"id": "CURRENT", "title": "Oferta reciente", "description": "", "creationDate": 1797336000000, "locationMap": {}},
+        ]}
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps(payload).encode("utf-8")
+        with patch("jobs_update.urlopen", return_value=response):
+            jobs = fetch_eures_region("es", "España")
+        self.assertEqual([job["title"] for job in jobs], ["Oferta reciente"])
+
     def test_partial_refresh_retains_jobs_from_failed_sector(self):
         previous = {
             "jobs": [
