@@ -319,8 +319,21 @@ def fetch_one(source):
         })
     return result
 
+def listing_is_current(item, now):
+    """Keep recent listings and older listings with a still-open application deadline."""
+    if not isinstance(item, dict):
+        return False
+    published = parse_date(str(item.get("published") or ""))
+    deadline = parse_date(str(item.get("deadline") or ""))
+    if deadline and deadline.date() < now.date():
+        return False
+    if deadline and deadline.date() >= now.date():
+        return True
+    return bool(published and published >= now - timedelta(days=MAX_AGE_DAYS))
+
+
 def build_cache_payload(jobs, errors, now, previous=None, source_count=None):
-    """Build a safe cache payload; never erase useful listings after an empty source response."""
+    """Keep useful fallback listings without allowing stale or expired jobs to live forever."""
     source_count = source_count if source_count is not None else len(FEEDS) + len(EURES_REGIONS)
     previous = previous if isinstance(previous, dict) else {}
     previous_jobs = previous.get("jobs", [])
@@ -328,9 +341,11 @@ def build_cache_payload(jobs, errors, now, previous=None, source_count=None):
         previous_jobs = []
     failed_sectors = {item.get("sector") for item in errors}
     fresh_jobs = list(jobs)
-    # Retain the last known listings for any profession feed that failed,
-    # instead of silently removing that whole family during a partial refresh.
-    retained = [item for item in previous_jobs if item.get("sector") in failed_sectors]
+    # Failed feeds may retain only verifiably recent listings or listings with an open deadline.
+    retained = [
+        item for item in previous_jobs
+        if item.get("sector") in failed_sectors and listing_is_current(item, now)
+    ]
     combined = []
     seen = set()
     for item in fresh_jobs + retained:
@@ -339,15 +354,19 @@ def build_cache_payload(jobs, errors, now, previous=None, source_count=None):
             seen.add(key)
             combined.append(item)
     if not fresh_jobs and previous_jobs:
+        # Even when every source returns no jobs, age out expired and unverifiable fallback entries.
+        valid_previous = [item for item in previous_jobs if listing_is_current(item, now)]
         payload = dict(previous)
+        payload["jobs"] = sorted(valid_previous, key=lambda x: x.get("published") or "", reverse=True)
         payload["last_attempt_at"] = now.isoformat()
         payload["source_count"] = source_count
         payload["successful_sources"] = max(0, source_count - len(errors))
         payload["source_errors"] = errors
+        payload["retained_failed_source_jobs"] = len(valid_previous)
         payload["warning"] = (
-            "No se recibieron anuncios nuevos; se conserva la última caché válida."
+            "No se recibieron anuncios nuevos; se conserva solo la caché vigente."
             if len(errors) < source_count else
-            "No se pudo actualizar ninguna fuente; se conserva la última caché válida."
+            "No se pudo actualizar ninguna fuente; se conserva solo la caché vigente."
         )
         return payload
     return {
