@@ -165,14 +165,31 @@ def fetch_eures_region(code, region_name):
             vid = item.get('id', '')
             if not title or not vid:
                 continue
-            created = item.get('creationDate')
-            try:
-                published = datetime.fromtimestamp(float(created) / 1000, tz=timezone.utc) if created else None
-            except (TypeError, ValueError, OverflowError, OSError):
-                published = None
-            # Keep the EURES cache aligned with the 30-day freshness policy used by RSS.
-            # An undated listing cannot be verified as current, so do not present it as a fresh vacancy.
-            if not published or published < datetime.now(timezone.utc) - timedelta(days=MAX_AGE_DAYS):
+            now = datetime.now(timezone.utc)
+            def parse_eures_date(value):
+                if value in (None, ''):
+                    return None
+                try:
+                    numeric = float(value)
+                    seconds = numeric / 1000 if numeric > 100000000000 else numeric
+                    return datetime.fromtimestamp(seconds, tz=timezone.utc)
+                except (TypeError, ValueError, OverflowError, OSError):
+                    try:
+                        parsed = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+                        if parsed.tzinfo is None:
+                            parsed = parsed.replace(tzinfo=timezone.utc)
+                        return parsed.astimezone(timezone.utc)
+                    except (TypeError, ValueError, OverflowError):
+                        return None
+            published = parse_eures_date(item.get('creationDate'))
+            deadline = next((parsed for field in ('expirationDate', 'expirationDateTime', 'applicationDeadline', 'deadline', 'endDate')
+                             if (parsed := parse_eures_date(item.get(field))) is not None), None)
+            # Match the compact-cache policy: an older listing remains eligible while
+            # its application deadline is still open; otherwise require a verifiable
+            # publication date inside the 30-day freshness window.
+            if deadline and deadline.date() < now.date():
+                continue
+            if (not published or published < now - timedelta(days=MAX_AGE_DAYS)) and not deadline:
                 continue
             locmap = item.get('locationMap') or {}
             codes = [str(c).upper() for vals in locmap.values() if isinstance(vals, list) for c in vals]
@@ -182,7 +199,7 @@ def fetch_eures_region(code, region_name):
                 'url': 'https://europa.eu/eures/portal/jv-se/jv-details/' + vid + '?lang=es',
                 'sector': 'EURES — ' + region_name,
                 'published': published.isoformat() if published else '',
-                'deadline': '', 'province_hits': provinces,
+                'deadline': deadline.isoformat() if deadline else '', 'province_hits': provinces,
                 'checked_at': datetime.now(timezone.utc).isoformat(),
                 'availability': 'eures_current_listing', 'source': 'EURES / Autoridad Laboral Europea'
             })
