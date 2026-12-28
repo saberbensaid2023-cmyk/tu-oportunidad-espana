@@ -79,7 +79,7 @@ class EmploymentCacheTests(unittest.TestCase):
         self.assertEqual(body["keywords"], [])
         self.assertNotIn("specificSearchCode", body)
 
-    def test_eures_excludes_listings_older_than_freshness_window(self):
+    def test_eures_excludes_stale_listings_without_open_deadline(self):
         import json
         from unittest.mock import MagicMock
         old_timestamp = 1780000000000
@@ -93,7 +93,21 @@ class EmploymentCacheTests(unittest.TestCase):
             jobs = fetch_eures_region("es", "España")
         self.assertEqual([job["title"] for job in jobs], ["Oferta reciente"])
 
-    def test_eures_excludes_listings_without_a_verifiable_publication_date(self):
+    def test_eures_keeps_older_listing_with_open_application_deadline(self):
+        import json
+        from unittest.mock import MagicMock
+        payload = {"jvs": [
+            {"id": "OPEN", "title": "Oferta antigua todavía abierta", "description": "", "creationDate": 1780000000000, "expirationDate": "2027-01-15T23:59:00Z", "locationMap": {}},
+            {"id": "EXPIRED", "title": "Oferta antigua cerrada", "description": "", "creationDate": 1780000000000, "expirationDate": "2026-12-01T23:59:00Z", "locationMap": {}},
+        ]}
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps(payload).encode("utf-8")
+        with patch("jobs_update.urlopen", return_value=response):
+            jobs = fetch_eures_region("es", "España")
+        self.assertEqual([job["title"] for job in jobs], ["Oferta antigua todavía abierta"])
+        self.assertEqual(jobs[0]["deadline"], "2027-01-15T23:59:00+00:00")
+
+    def test_eures_excludes_listings_without_a_verifiable_date_or_open_deadline(self):
         import json
         from unittest.mock import MagicMock
         payload = {"jvs": [
