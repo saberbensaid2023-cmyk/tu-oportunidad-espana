@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 12
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Check Python syntax
         run: python -m py_compile app.py jobs_update.py test_jobs_update.py
       - name: Test employment collector
